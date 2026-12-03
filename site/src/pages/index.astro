@@ -1,1002 +1,757 @@
 ---
-import { parseGS1 } from "qrgen-sdk/parsers";
-import Icon from "../components/Icon.astro";
-import SdkHero from "../components/SdkHero.astro";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { gzipSync } from "node:zlib";
+import { Code } from "astro:components";
+import { generate } from "qrgen-sdk/node";
+import codeTheme from "../../code-theme.mjs";
 import Base from "../layouts/Base.astro";
 import { barcodeSvg } from "../lib/barcodes";
-import { PLATFORMS } from "../lib/platforms";
-import { GITHUB, url } from "../lib/site";
+import { PLATFORM_BY_ID } from "../lib/platforms";
+import { AUTHOR, CDN_ESM, GITHUB, LICENSE, NPM_INSTALL, NPM_PACKAGE, NPM_PUBLISHED, url } from "../lib/site";
+import { symbologyRows } from "../lib/symbology-table";
 
-const labels = [
-  { name: "Oat Milk 1L", code: "5901234123457", sym: "ean13", price: "$2.49" },
-  { name: "Espresso Beans", code: "4006381333931", sym: "ean13", price: "$11.90" },
-  { name: "Sparkling Water", code: "036000291452", sym: "upca", price: "$0.99" },
-  { name: "Dark Chocolate", code: "96385074", sym: "ean8", price: "$3.20" },
+const AAMVA_SAMPLE =
+  "@\n\u001e\rANSI 636014100002DL00410279ZC03200024DLDAQD1234567\nDCSSAMPLE\nDACJANE\nDADQ\nDBB01311990\nDBA01312028\nDBD02012020\nDBC2\nDAYBRO\nDAU065 IN\nDAG123 MAIN ST\nDAISACRAMENTO\nDAJCA\nDAK958140000\nDCGUSA\n\rZCZCAA\r";
+
+// The hero decodes these in the browser, for real, when no camera is in use.
+const samples = [
+  { name: "QR Code", data: "https://rockyljewell.github.io/QR-GEN/", symbology: "qr" },
+  { name: "EAN-13", data: "5901234123457", symbology: "ean13" },
+  { name: "GS1 Data Matrix", data: "(01)09501101530003(17)271231(10)LOT4815", symbology: "data-matrix", gs1: true },
+  { name: "Code 128", data: "QRGEN-DEMO-128", symbology: "code128" },
+  { name: "PDF417 (sample license)", data: AAMVA_SAMPLE, symbology: "pdf417" },
 ];
-const labelSvgs = await Promise.all(labels.map((l) => barcodeSvg(l.code, { symbology: l.sym, scale: 2, margin: false })));
-const heroQr = await barcodeSvg("https://rockyljewell.github.io/QR-GEN/demo/", { symbology: "qr", scale: 3, margin: false });
+const drawn = await Promise.all(
+  samples.map(async (s) => {
+    const g = await generate(s.data, { symbology: s.symbology, gs1: s.gs1, scale: 1, margin: false, hrt: false, foreground: "#101110", background: "transparent" });
+    const [, w, h] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(g.svg)!.map(Number) as [number, number, number];
+    const ar = w / h;
+    return {
+      ...s,
+      svg: g.svg.replace(/ width="[\d.]+" height="[\d.]+"/, "").replace("<svg ", '<svg class="code" aria-hidden="true" focusable="false" '),
+      modules: `${g.matrix.width} × ${g.matrix.height}`,
+      // The stage is square: fit inside 76% of its width and 64% of its height.
+      width: Math.min(76, 64 * ar),
+      ar,
+    };
+  }),
+);
 
-const capabilities = [
-  {
-    icon: "barcode",
-    title: "Barcode Scanning",
-    text: "Read 26 symbologies, from QR and Data Matrix to EAN, UPC, Code 128 and GS1 DataBar, with a pre-built scanner UI or a low-level API.",
-    href: "/products/barcode-scanning/",
-  },
-  {
-    icon: "grid",
-    title: "Batch Scanning",
-    text: "Track many barcodes in one camera view with AR highlights, then confirm delivery quantities in the receiving workflow.",
-    href: "/products/batch-scanning/",
-  },
-  {
-    icon: "id",
-    title: "ID Scanning",
-    text: "Read North American driver licenses and ID cards on-device. Names, dates and age checks parsed from the PDF417 barcode.",
-    href: "/products/id-scanning/",
-  },
-  {
-    icon: "wand",
-    title: "Barcode Generator",
-    text: "Create print-ready QR, Data Matrix, GS1-128, EAN and 20 more formats as SVG or PNG, in the browser, on servers or via REST.",
-    href: "/products/barcode-generator/",
-  },
-];
+// Ten lines. tests/e2e runs exactly this listing against a fake camera.
+const tenLines = `<script type="module" src="${CDN_ESM}"></script>
 
-const gs1Sample = "(01)09501101530003(17)271231(10)LOT4815(21)SN0042";
-const gs1Parsed = parseGS1(gs1Sample)!;
-const gs1Svg = await barcodeSvg(gs1Sample, { symbology: "data-matrix", gs1: true, scale: 5 });
-const sscc = "(00)095011015300000018(420)10001";
-const ssccSvg = await barcodeSvg(sscc, { symbology: "code128", gs1: true, scale: 2, hrt: false });
-const ticketSvg = await barcodeSvg("TICKET:QRG-2026-00481;SEAT:B12;GATE:3", { symbology: "aztec", scale: 4 });
-const retailSvg = await barcodeSvg("https://id.gs1.org/01/09506000134352/10/ABC123", { symbology: "qr", scale: 4 });
-const assetSvg = await barcodeSvg("ASSET-7731-PUMP-03", { symbology: "data-matrix", scale: 6 });
+<qrgen-scanner symbologies="qr,ean13,code128" style="height: 420px"></qrgen-scanner>
 
-const industries = [
-  {
-    id: "retail",
-    icon: "cart",
-    title: "Retail",
-    lead: "Price checks, shelf audits, click & collect and self-checkout on any phone or kiosk.",
-    points: ["EAN/UPC, ISBN and GS1 DataBar coupons", "GS1 Digital Link QR codes parsed into product data", "Batch mode highlights decoded codes for review", "Confirm delivery quantities in the receiving workflow"],
-    visual: retailSvg,
-    caption: "GS1 Digital Link → GTIN 09506000134352, lot ABC123",
-  },
-  {
-    id: "logistics",
-    icon: "truck",
-    title: "Logistics & Post",
-    lead: "Receive, sort and deliver faster with scanning that keeps up with the belt.",
-    points: ["Code 128, ITF-14 and GS1-128 with SSCC parsing", "Several parcel labels in one frame", "Duplicate filtering for conveyor scanning", "Works offline, with no server round trips"],
-    visual: ssccSvg,
-    caption: "GS1-128 → SSCC 095011015300000018, ship-to 10001",
-  },
-  {
-    id: "healthcare",
-    icon: "heart",
-    title: "Healthcare",
-    lead: "Verify medication, track specimens and read wristbands without sending patient data anywhere.",
-    points: ["GS1 Data Matrix with GTIN, expiry, lot and serial", "Code 128 and Data Matrix specimen labels", "Expiry dates decoded to ISO dates automatically", "100% on-device processing"],
-    visual: gs1Svg,
-    caption: `GS1 Data Matrix → ${gs1Parsed.elements.map((e) => `${e.title} ${e.date ?? e.value}`).join(" · ")}`,
-  },
-  {
-    id: "manufacturing",
-    icon: "factory",
-    title: "Manufacturing",
-    lead: "Trace parts and assets from the line to the field with rugged, headless options.",
-    points: ["Data Matrix and QR part labels", "Linux, Raspberry Pi and Docker deployments", "REST API for PLCs, MES and legacy apps", "Python + OpenCV for fixed-mount cameras"],
-    visual: assetSvg,
-    caption: "Data Matrix asset tag → ASSET-7731-PUMP-03",
-  },
-  {
-    id: "events",
-    icon: "ticket",
-    title: "Events & Ticketing",
-    lead: "Get people through the door in a second, with or without connectivity.",
-    points: ["QR, Aztec and PDF417 tickets and boarding passes", "Continuous mode with instant feedback", "Age checks from driver licenses", "Embed the scanner in any existing app via WebView"],
-    visual: ticketSvg,
-    caption: "Aztec ticket → QRG-2026-00481, seat B12, gate 3",
-  },
-];
+<script type="module">
+  document.querySelector("qrgen-scanner").addEventListener("scan", (event) => {
+    const { symbologyName, data } = event.detail.barcode;
+    console.log(symbologyName, data);
+  });
+</script>`;
 
-const marquee = PLATFORMS.filter((p) => !["xamarin", "nextjs"].includes(p.id));
+const rows = symbologyRows();
+const specimens = await Promise.all(rows.map((r) => barcodeSvg(r.example, { symbology: r.id, gs1: r.example.startsWith("("), scale: 1, margin: false, hrt: false })));
+const native = (cell: string) => {
+  const m = /^(Yes|No)(?: \((.+)\))?$/.exec(cell);
+  return { ok: m?.[1] === "Yes", note: m?.[2] };
+};
+
+const packages = ["javascript", "ios", "android", "react-native", "flutter", "dotnet", "python", "rest"].map((id) => PLATFORM_BY_ID.get(id)!);
+const guides = ["react", "nextjs", "vue", "angular", "svelte", "capacitor", "cordova", "electron", "tauri", "titanium", "linux"].map((id) => PLATFORM_BY_ID.get(id)!);
+
+const gz = (file: string) => Math.round(gzipSync(readFileSync(resolve(process.cwd(), file))).length / 1024);
+const bundleKb = gz("public/sdk/qrgen.js");
+const readerKb = gz("public/sdk/wasm/zxing_reader.wasm");
 ---
 
 <Base
-  title="Open-source barcode, QR & ID scanning SDK"
-  fullTitle="QRGen: open-source barcode, QR & ID scanning SDK for every platform"
-  description="Scan barcodes, QR codes and IDs with any camera. Open-source SDKs for web, iOS, Android, React Native, Flutter, .NET, Node.js and Python, plus Agent Skills that get your coding agent to working code in minutes."
+  title="Open-source barcode, QR and ID scanning SDK"
+  fullTitle="QRGen: open-source barcode, QR and ID scanning SDK"
+  description="A free, open-source SDK that reads barcodes, QR codes and driver licenses with any camera. Watch it decode in your browser, then install it for web, iOS, Android, React Native, Flutter, .NET, Node.js or Python."
 >
-  <!-- Hero -->
-  <section class="home-hero hero-bg dark">
+  <!-- Hero: the scanner itself -->
+  <section class="hero" data-hero aria-labelledby="hero-title">
     <div class="container hero-grid">
-      <div class="hero-copy">
-        <span class="tag">Open-source smart data capture</span>
-        <h1>Turn any camera into a barcode, QR and ID scanner</h1>
-        <p class="lead">
-          Fast, accurate scanning for web, iOS, Android and every framework in between. It runs on-device, ships with a pre-built UI, and it's free and open source under the Apache License 2.0.
-        </p>
-        <div class="hero-ctas">
-          <a class="btn btn-primary" href={url("/demo/")}>Try for free</a>
-          <a class="btn btn-outline" href={url("/sdk/")}>Get the SDK</a>
-        </div>
-        <ul class="hero-proof">
-          <li><Icon name="check" size={18} /> No license keys</li>
-          <li><Icon name="check" size={18} /> No images leave the device</li>
-          <li><Icon name="check" size={18} /> 26 symbologies</li>
-        </ul>
+      <div class="hero-top">
+        <p class="kicker">QRGen · open-source scanning SDK</p>
+        <h1 id="hero-title">Barcodes, QR codes and IDs, read in this tab.</h1>
       </div>
-      <div class="hero-visual" aria-hidden="true">
-        <div class="phone">
-          <div class="notch"></div>
-          <div class="screen">
-            <div class="shelf">
-              {
-                labels.map((l, i) => (
-                  <div class="label" style={`--i:${i}`}>
-                    <span class="name">{l.name}</span>
-                    <span class="price">{l.price}</span>
-                    <span class="bars" set:html={labelSvgs[i]} />
-                    <span class="ring" />
-                    <span class="tick">
-                      <Icon name="check" size={12} />
-                    </span>
-                  </div>
-                ))
-              }
-            </div>
-            <div class="phone-toast"><span class="ok"><Icon name="check" size={13} /></span> <span><small>EAN-13</small>5901234123457</span></div>
-            <div class="sheet">
-              <div class="grab"></div>
-              <div class="sheet-head"><strong>4 items</strong><span>Batch scan</span></div>
-              {
-                labels.slice(0, 3).map((l, i) => (
-                  <div class="row" style={`--i:${i}`}>
-                    <span class="sym">{l.sym.toUpperCase()}</span>
-                    <span class="nm">{l.name}</span>
-                    <span class="pr">{l.price}</span>
-                  </div>
-                ))
-              }
-            </div>
-          </div>
-        </div>
-        <div class="float-card">
-          <span class="qr" set:html={heroQr}></span>
-          <span><strong>Scan to try it</strong>Open the demo on your phone</span>
-        </div>
-      </div>
-    </div>
-    <div class="container">
-      <div class="runs-on">
-        <span>Runs on</span>
-        <div class="marquee">
-          <div class="marquee-track">
+
+      <figure class="viewer">
+        <figcaption class="viewer-cap">
+          <span>Fig. 1 · Viewfinder</span>
+          <span data-hero-source>Drawn sample 1 of {drawn.length}</span>
+        </figcaption>
+        <div class="viewer-frame brackets" data-hero-frame>
+          <div class="stage" data-hero-stage>
             {
-              [...marquee, ...marquee].map((p) => (
-                <span class="mq-item">
-                  <Icon name={p.icon} size={20} />
-                  {p.label}
-                </span>
+              drawn.map((s, i) => (
+                <div class="spec-box" data-hero-sample={i} data-name={s.name} data-modules={s.modules} style={`width:${s.width.toFixed(2)}%;aspect-ratio:${s.ar.toFixed(4)}`} hidden={i !== 0}>
+                  <Fragment set:html={s.svg} />
+                  <svg class="hit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <polygon points="" />
+                  </svg>
+                </div>
               ))
             }
           </div>
+          <qrgen-scanner
+            data-home-scanner
+            hidden
+            autostart="false"
+            mode="continuous"
+            symbologies="all"
+            duplicate-filter="2500"
+            viewfinder="none"
+            controls="none"
+            toast="false"
+            hint=""
+            beep="false"
+            vibrate="false"></qrgen-scanner>
+          <div class="sweep-clip" aria-hidden="true"><div class="sweep" data-hero-sweep></div></div>
         </div>
-      </div>
-    </div>
-  </section>
+        <p class="viewer-meta" data-hero-meta>{drawn[0]!.name} · {drawn[0]!.modules} modules</p>
+        <div class="viewer-controls">
+          <button type="button" class="btn btn-primary btn-sm" data-hero-camera>Use my camera</button>
+          <button type="button" class="btn btn-sm" data-hero-pause aria-pressed="false">Pause</button>
+          <button type="button" class="btn btn-sm" data-hero-next>Next sample</button>
+        </div>
+        <p class="viewer-note" data-hero-note>Decoded on this device. Camera frames are never uploaded.</p>
+      </figure>
 
-  <!-- Capabilities -->
-  <section class="section soft">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Core capabilities</span>
-        <h2>Everything you need to capture data from barcodes and IDs</h2>
-        <p>One engine and one result format across every platform, with the UI, parsing and tracking already done.</p>
+      <div class="readout">
+        <div class="readout-head">
+          <h2 class="label">Decoded result</h2>
+          <span class="readout-state" data-hero-state>Waiting</span>
+        </div>
+        <dl>
+          <div class="row"><dt>Symbology</dt><dd data-f="symbology">—</dd></div>
+          <div class="row data"><dt>Data</dt><dd data-f="data">—</dd></div>
+          <div class="row parsed"><dt>Parsed as</dt><dd data-f="parsed">—</dd></div>
+          <div class="row"><dt>Decode time</dt><dd data-f="time">—</dd></div>
+          <div class="row"><dt>Source</dt><dd data-f="source">—</dd></div>
+        </dl>
+        <p class="sr-only" role="status" data-hero-live></p>
+        <noscript><p class="viewer-note">Nothing is decoding because JavaScript is off. The SDK is JavaScript and WebAssembly.</p></noscript>
       </div>
-      <div class="grid grid-4">
-        {
-          capabilities.map((c) => (
-            <a class="card cap-card" href={url(c.href)}>
-              <span class="icon-tile">
-                <Icon name={c.icon} size={24} />
-              </span>
-              <h3>{c.title}</h3>
-              <p>{c.text}</p>
-              <span class="link-arrow">
-                Explore <Icon name="arrowRight" size={16} />
-              </span>
-            </a>
-          ))
-        }
-      </div>
-    </div>
-  </section>
 
-  <!-- Live demo teaser -->
-  <section class="section">
-    <div class="container demo-teaser">
-      <div>
-        <span class="eyebrow">See it in action</span>
-        <h2>Scan something right now</h2>
-        <p class="muted-lead">
-          This is the real <code>&lt;qrgen-scanner&gt;</code> component, the same one you drop into your app. Point your camera at a product, a label or the QR code on
-          this page.
+      <div class="hero-bottom">
+        <p class="lede">
+          QRGen is a free scanning SDK for the web, iOS, Android and servers. What you see here is the SDK itself: the code in the frame is located, decoded and parsed by your
+          browser.
         </p>
-        <ul class="checks">
-          <li><Icon name="check" size={18} /> Decodes in a Web Worker at up to 24 frames per second</li>
-          <li><Icon name="check" size={18} /> Beep, vibration, torch, zoom and camera switching included</li>
-          <li><Icon name="check" size={18} /> The viewfinder, colors and every control can be customized</li>
-        </ul>
-        <div class="hero-ctas">
-          <a class="btn btn-dark" href={url("/demo/")}>Open the full demo</a>
-          <a class="btn btn-light" href={url("/docs/web-components/")}>Component docs</a>
+        <div class="actions-row">
+          <a class="btn btn-primary" href={url("/demo/")}>Open the full demo</a>
+          <a class="btn" href={url("/docs/quick-start/")}>Quick start</a>
         </div>
-      </div>
-      <div class="teaser-device">
-        <qrgen-scanner autostart="false" mode="continuous" symbologies="all" data-home-scanner></qrgen-scanner>
-        <div class="teaser-result" data-home-result hidden></div>
       </div>
     </div>
   </section>
 
-  <!-- SDK & Frameworks (Agent Skills) -->
-  <SdkHero id="agent-skills" />
-
-  <!-- Industries -->
-  <section class="section soft">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Solutions</span>
-        <h2>Built for the way your industry works</h2>
-        <p>Real formats, real parsing. Every code below was generated by QRGen, and you can scan them with the demo.</p>
-      </div>
-      <div class="industries" data-tabs>
-        <div class="ind-tabs" role="tablist" aria-label="Industries">
-          {
-            industries.map((ind, i) => (
-              <button type="button" role="tab" aria-selected={i === 0 ? "true" : "false"} aria-controls={`ind-${ind.id}`} id={`ind-tab-${ind.id}`} data-tab={i}>
-                <Icon name={ind.icon} size={20} />
-                {ind.title}
-              </button>
-            ))
-          }
+  <!-- 01 Install -->
+  <section class="section" id="install" aria-labelledby="install-title">
+    <div class="container sec">
+      <p class="sec-label"><b>01</b>Install</p>
+      <div>
+        <h2 id="install-title">One package. No key, no account.</h2>
+        <div class="listing cmd">
+          <div class="listing-head">
+            <span class="label">Terminal</span>
+            <button type="button" class="copy-btn" data-copy={NPM_INSTALL} aria-label="Copy the install command"><span>Copy</span></button>
+          </div>
+          <pre tabindex="0" aria-label="Install command"><code><span class="prompt" aria-hidden="true">$ </span>{NPM_INSTALL}</code></pre>
         </div>
         {
-          industries.map((ind, i) => (
-            <div class="ind-panel" role="tabpanel" id={`ind-${ind.id}`} aria-labelledby={`ind-tab-${ind.id}`} hidden={i !== 0}>
-              <div>
-                <h3>{ind.title}</h3>
-                <p class="ind-lead">{ind.lead}</p>
-                <ul class="checks">
-                  {ind.points.map((pt) => (
-                    <li>
-                      <Icon name="check" size={18} />
-                      {pt}
-                    </li>
-                  ))}
-                </ul>
-                <a class="link-arrow" href={url(`/solutions/#${ind.id}`)}>
-                  Explore {ind.title.toLowerCase()} <Icon name="arrowRight" size={16} />
-                </a>
-              </div>
-              <figure class="ind-visual">
-                <div class="code-tile" set:html={ind.visual} />
-                <figcaption>{ind.caption}</figcaption>
-              </figure>
-            </div>
-          ))
+          !NPM_PUBLISHED && (
+            <p class="fine">
+              <code>{NPM_PACKAGE}</code> is not on the npm registry yet, so this installs the current build from a tarball hosted with this site. After the first registry
+              release, <code>npm install {NPM_PACKAGE}</code> will do the same.
+            </p>
+          )
         }
+        <dl class="facts">
+          <div><dt>No build step</dt><dd>Load <code>{CDN_ESM}</code> in a module script. That is how this page runs it.</dd></div>
+          <div>
+            <dt>Size</dt>
+            <dd>
+              {bundleKb} KB of JavaScript gzipped. The decoder is a {readerKb} KB WebAssembly file, fetched the first time you scan: from jsDelivr by default, or from
+              <a href={url("/docs/installation/")}>your own server</a>.
+            </dd>
+          </div>
+          <div><dt>Other platforms</dt><dd>Swift, Kotlin, React Native, Flutter, .NET and Python packages are listed <a href="#packages">below</a>.</dd></div>
+        </dl>
       </div>
     </div>
   </section>
 
-  <!-- Stats -->
-  <section class="section-sm dark stats-band">
-    <div class="container">
-      <div class="stats">
-        <div class="stat"><strong>26</strong><span>symbologies, from QR to GS1 DataBar Expanded</span></div>
-        <div class="stat"><strong>20+</strong><span>platforms, frameworks and runtimes</span></div>
-        <div class="stat"><strong>0</strong><span>camera frames sent to a server</span></div>
-        <div class="stat"><strong>$0</strong><span>Apache-2.0 licensed, with no per-device or per-scan fees</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Open source -->
-  <section class="section">
-    <div class="container">
-      <div class="section-head center">
-        <span class="eyebrow">Open by default</span>
-        <h2>Own your scanning stack</h2>
-        <p>Enterprise-grade features with none of the lock-in. Read every line, run it anywhere, change what you need.</p>
-      </div>
-      <div class="grid grid-3">
-        <div class="card">
-          <span class="icon-tile"><Icon name="code" size={24} /></span>
-          <h3>Audit every line</h3>
-          <p>The SDKs, the scanner UI, the parsers and this website are all in one public repository under the Apache License 2.0.</p>
-          <a class="link-arrow" href={GITHUB.url} target="_blank" rel="noopener">View on GitHub <Icon name="arrowRight" size={16} /></a>
-        </div>
-        <div class="card">
-          <span class="icon-tile"><Icon name="server" size={24} /></span>
-          <h3>Self-host everything</h3>
-          <p>Serve the wasm engine from your own CDN, run the REST API in Docker, and work fully offline on air-gapped networks.</p>
-          <a class="link-arrow" href={url("/docs/installation/")}>Self-hosting guide <Icon name="arrowRight" size={16} /></a>
-        </div>
-        <div class="card">
-          <span class="icon-tile"><Icon name="bot" size={24} /></span>
-          <h3>Made for coding agents</h3>
-          <p>Agent Skills, a copy-paste prompt and llms.txt docs mean Claude Code, Cursor or Codex can integrate QRGen on the first try.</p>
-          <a class="link-arrow" href={url("/agent-skills/")}>Agent Skills <Icon name="arrowRight" size={16} /></a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="cta-band hero-bg dark">
-    <div class="container cta-inner">
+  <!-- 02 Code -->
+  <section class="section" id="code" aria-labelledby="code-title">
+    <div class="container sec">
+      <p class="sec-label"><b>02</b>Code</p>
       <div>
-        <h2>Smart data capture starts here</h2>
-        <p>Open the demo on your phone, or hand the prompt to your coding agent and have scanning in your app before lunch.</p>
+        <h2 id="code-title">Ten lines to a working scanner.</h2>
+        <div class="code-grid">
+          <div class="listing ten">
+            <div class="listing-head">
+              <span class="label">index.html</span>
+              <button type="button" class="copy-btn" data-copy={tenLines} aria-label="Copy the ten-line sample"><span>Copy</span></button>
+            </div>
+            <Code code={tenLines} lang="html" theme={codeTheme as never} />
+          </div>
+          <ol class="notes">
+            <li><b>Line 1</b> loads the SDK and registers the <code>&lt;qrgen-scanner&gt;</code> element.</li>
+            <li><b>Line 3</b> is the whole scanner: camera preview, viewfinder, flashlight, zoom and camera switch. It limits decoding to three symbologies.</li>
+            <li><b>Lines 6 to 9</b> receive each decode as a <code>scan</code> event with the symbology, the data and the code's position in the frame.</li>
+          </ol>
+        </div>
+        <p class="fine">
+          The same scanner as a <a href={url("/docs/react/")}>React</a> or <a href={url("/docs/vue/")}>Vue</a> component, a{" "}
+          <a href={url("/docs/ios/")}>SwiftUI view</a> or a <a href={url("/docs/android/")}>Compose function</a> is in the docs, starting with the{" "}
+          <a href={url("/docs/quick-start/")}>quick start</a>.
+        </p>
       </div>
-      <div class="hero-ctas">
-        <a class="btn btn-primary" href={url("/demo/")}>Open the live demo</a>
-        <a class="btn btn-outline" href={url("/docs/quick-start/")}>Read the quick start</a>
+    </div>
+  </section>
+
+  <!-- 03 Symbologies -->
+  <section class="section" id="symbologies" aria-labelledby="sym-title">
+    <div class="container sec">
+      <p class="sec-label"><b>03</b>Symbologies</p>
+      <div>
+        <h2 id="sym-title">{rows.length} symbologies, read and written.</h2>
+        <p class="lede">
+          The JavaScript SDK reads and writes every row. The native iOS and Android scanners read what Apple Vision and ML Kit support. Each specimen below was drawn by the
+          SDK's generator.
+        </p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Supported symbologies">
+          <table class="spec sym">
+            <thead>
+              <tr>
+                <th scope="col" class="col-spec">Specimen</th>
+                <th scope="col">Symbology</th>
+                <th scope="col">Id</th>
+                <th scope="col">Type</th>
+                <th scope="col">Web and Node</th>
+                <th scope="col">iOS</th>
+                <th scope="col">Android</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                rows.map((r, i) => {
+                  const ios = native(r.ios);
+                  const android = native(r.android);
+                  return (
+                    <tr>
+                      <td class="col-spec">
+                        <div class="specimen" role="img" aria-label={`${r.name} specimen`} set:html={specimens[i]} />
+                      </td>
+                      <th scope="row">{r.name}</th>
+                      <td><code>{r.id}</code></td>
+                      <td>{r.kind}</td>
+                      <td>{r.write ? "Read, write" : "Read"}</td>
+                      <td class:list={{ no: !ios.ok }}>
+                        {ios.ok ? "Read" : "No"}
+                        {ios.note && <small>{ios.note}</small>}
+                      </td>
+                      <td class:list={{ no: !android.ok }}>
+                        {android.ok ? "Read" : "No"}
+                        {android.note && <small>{android.note}</small>}
+                      </td>
+                    </tr>
+                  );
+                })
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">Ids, aliases and groups such as <code>retail</code> and <code>2d</code> are in the <a href={url("/docs/symbologies/")}>symbology reference</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 Packages -->
+  <section class="section" id="packages" aria-labelledby="pkg-title">
+    <div class="container sec">
+      <p class="sec-label"><b>04</b>Packages</p>
+      <div>
+        <h2 id="pkg-title">One specification, {packages.length} packages.</h2>
+        <p class="lede">Every package uses the same symbology ids, options and result format. Packages marked beta have less device testing behind them than the web SDK.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Platform packages">
+          <table class="spec pkg">
+            <thead>
+              <tr>
+                <th scope="col">Platform</th>
+                <th scope="col">Package</th>
+                <th scope="col">Language</th>
+                <th scope="col">Status</th>
+                <th scope="col">Install</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                packages.map((p) => (
+                  <tr>
+                    <th scope="row">
+                      <a href={url(`/docs/${p.doc}/`)}>{p.id === "javascript" ? "Web and Node.js" : p.label}</a>
+                    </th>
+                    <td class="names">{p.pkg!.split(", ").map((name) => <code>{name}</code>)}</td>
+                    <td>{p.language}</td>
+                    <td><span class="badge">{p.status}</span></td>
+                    <td class="install"><code>{p.install}</code></td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">
+          The web package also runs inside
+          {
+            guides.map((g, i) => (
+              <>
+                {i === guides.length - 1 ? " and " : i > 0 ? ", " : " "}
+                <a href={url(`/docs/${g.doc}/`)}>{g.label}</a>
+              </>
+            ))
+          }. <a href={url("/sdk/")}>All platforms on one page</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 License -->
+  <section class="section" id="license" aria-labelledby="lic-title">
+    <div class="container sec">
+      <p class="sec-label"><b>05</b>License</p>
+      <div>
+        <h2 id="lic-title">{LICENSE.name}.</h2>
+        <dl class="facts">
+          <div><dt>You can</dt><dd>Use QRGen in commercial and closed-source products, change it and redistribute it.</dd></div>
+          <div>
+            <dt>You must</dt>
+            <dd>
+              Keep the <a href={LICENSE.url}>LICENSE</a> and <a href={LICENSE.notice}>NOTICE</a> files with what you ship. <a href={url("/docs/credit/")}>How to credit QRGen</a>.
+            </dd>
+          </div>
+          <div><dt>It costs</dt><dd>Nothing. There are no license keys, no accounts and no per-scan fees.</dd></div>
+          <div>
+            <dt>It includes</dt>
+            <dd>
+              <a href="https://github.com/zxing-cpp/zxing-cpp">zxing-cpp</a> (Apache-2.0) as the decoding engine, through{" "}
+              <a href="https://github.com/Sec-ant/zxing-wasm">zxing-wasm</a> (MIT).
+            </dd>
+          </div>
+          <div>
+            <dt>Built by</dt>
+            <dd>
+              <a href={AUTHOR.url}>{AUTHOR.name}</a>, in the open. The source, the issues and this website are in{" "}
+              <a href={GITHUB.url}>one repository</a>.
+            </dd>
+          </div>
+        </dl>
       </div>
     </div>
   </section>
 </Base>
 
 <script>
-  import "qrgen-sdk/elements";
-
-  // Industry tabs
-  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
-    const tabs = root.querySelectorAll<HTMLButtonElement>("[role=tab]");
-    const panels = root.querySelectorAll<HTMLElement>("[role=tabpanel]");
-    const select = (i: number) => {
-      tabs.forEach((t, j) => t.setAttribute("aria-selected", String(i === j)));
-      panels.forEach((p, j) => (p.hidden = i !== j));
-    };
-    tabs.forEach((t, i) => {
-      t.addEventListener("click", () => select(i));
-      t.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        e.preventDefault();
-        const next = (i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
-        select(next);
-        tabs[next]!.focus();
-      });
-    });
-  });
-
-  // Home scanner teaser: show the last result under the device.
-  const scanner = document.querySelector("[data-home-scanner]");
-  const out = document.querySelector<HTMLElement>("[data-home-result]");
-  scanner?.addEventListener("scan", (e) => {
-    const b = (e as CustomEvent).detail.barcode;
-    if (!out || !b) return;
-    out.hidden = false;
-    out.textContent = "";
-    const sym = document.createElement("span");
-    sym.textContent = b.symbologyName;
-    const data = document.createElement("strong");
-    data.textContent = b.data;
-    out.append(sym, data);
-  });
+  import "../scripts/hero";
 </script>
 
 <style>
-  .home-hero {
-    padding: 84px 0 40px;
-    overflow: hidden;
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: clamp(20px, 3.4vw, 44px) 0 clamp(44px, 6vw, 88px);
   }
   .hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 48px;
-    align-items: center;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "viewer top"
+      "viewer readout"
+      "viewer bottom";
+    column-gap: clamp(32px, 5vw, 72px);
+    align-items: start;
   }
-  .hero-copy h1 {
-    margin: 30px 0 22px;
-    font-size: clamp(40px, 5.4vw, 66px);
-    font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -0.035em;
-    color: #fff;
+  .hero-top {
+    grid-area: top;
   }
-  .lead {
-    font-size: 20px;
-    line-height: 1.5;
-    color: #e4eaf2 !important;
-    max-width: 34em;
+  .hero-top .kicker {
+    margin-bottom: 16px;
   }
-  .hero-ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 32px;
+  .hero-top h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 5.6vw, 5.25rem);
   }
-  .hero-ctas .btn {
-    min-width: 160px;
+  .viewer {
+    grid-area: viewer;
+    margin: 0;
   }
-  .hero-proof {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
-    list-style: none;
-    padding: 0;
-    margin: 30px 0 0;
-    font-size: 15px;
-    color: #cdd6e2;
+  .readout {
+    grid-area: readout;
+    margin-top: clamp(24px, 3vw, 36px);
   }
-  .hero-proof li {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
+  .hero-bottom {
+    grid-area: bottom;
+    margin-top: 28px;
   }
-  .hero-proof :global(svg) {
-    color: var(--teal-400);
+  .hero-bottom .lede {
+    margin-bottom: 20px;
+    font-size: 1.125rem;
+  }
+  @media (max-width: 900px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-template-areas: "top" "viewer" "readout" "bottom";
+    }
+    .viewer {
+      margin-top: 22px;
+      max-width: 560px;
+    }
   }
 
-  /* Phone mockup */
-  .hero-visual {
-    position: relative;
+  .viewer-cap,
+  .viewer-meta,
+  .viewer-note {
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .viewer-cap {
     display: flex;
-    justify-content: center;
-    padding: 12px 0 24px;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
   }
-  .phone {
+  .viewer-cap span:last-child {
+    color: var(--muted);
+    text-align: right;
+  }
+  .viewer-frame {
     position: relative;
-    width: 330px;
-    height: 660px;
-    border-radius: 52px;
-    padding: 12px;
-    background: linear-gradient(145deg, #2a2f38, #0c0f14);
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.08) inset,
-      0 50px 100px rgba(0, 0, 0, 0.55),
-      0 0 0 10px rgba(255, 255, 255, 0.02);
-    transform: rotate(-2deg);
+    aspect-ratio: 1 / 1;
+    --b: 28px;
   }
-  .notch {
+  .stage,
+  .viewer-frame qrgen-scanner {
     position: absolute;
-    top: 22px;
-    left: 50%;
-    width: 96px;
-    height: 26px;
-    transform: translateX(-50%);
-    border-radius: 20px;
-    background: #05070a;
-    z-index: 3;
+    inset: 14px;
   }
-  .screen {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 42px;
-    overflow: hidden;
-    background: radial-gradient(120% 70% at 50% 20%, #3b3f47 0%, #1b1e24 60%, #101216 100%);
+  .viewer-frame qrgen-scanner {
+    width: auto;
+    height: auto;
+    min-height: 0;
   }
-  .shelf {
-    position: absolute;
-    inset: 70px 18px 230px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-content: start;
-    gap: 16px;
-    transform: perspective(700px) rotateX(8deg);
-  }
-  .label {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 10px 8px;
-    border-radius: 10px;
-    background: #f7f7f2;
-    color: #1a1d22;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
-  }
-  .label .name {
-    font-size: 11px;
-    font-weight: 700;
-    padding-right: 40px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .label .price {
-    position: absolute;
-    top: 8px;
-    right: 9px;
-    font-size: 11px;
-    font-weight: 800;
-    color: #b0271f;
-  }
-  .label .bars {
-    display: block;
-    height: 92px;
-    margin-top: 4px;
-  }
-  .label .bars :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-  .label .ring {
-    position: absolute;
-    inset: -5px;
-    border-radius: 13px;
-    border: 3px solid var(--teal-500);
-    background: rgba(92, 201, 214, 0.18);
-    opacity: 0;
-    animation: ring 6s calc(var(--i) * 0.55s + 0.6s) infinite;
-  }
-  .label .tick {
-    position: absolute;
-    right: -8px;
-    bottom: -8px;
+  .stage {
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--teal-500);
-    color: var(--teal-ink);
-    opacity: 0;
-    transform: scale(0.4);
-    animation: tick 6s calc(var(--i) * 0.55s + 0.6s) infinite;
+    overflow: hidden;
   }
-  @keyframes ring {
-    0% {
-      opacity: 0;
-      transform: scale(1.12);
-    }
-    6%,
-    80% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    92%,
-    100% {
-      opacity: 0;
-    }
+  .spec-box {
+    position: relative;
+    grid-area: 1 / 1;
   }
-  @keyframes tick {
-    0%,
-    5% {
-      opacity: 0;
-      transform: scale(0.4);
-    }
-    10%,
-    80% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    92%,
-    100% {
-      opacity: 0;
-    }
+  .spec-box :global(svg.code) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-  .phone-toast {
+  .hit {
     position: absolute;
-    top: 60px;
-    left: 50%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px 6px 6px;
-    border-radius: 999px;
-    background: rgba(12, 16, 22, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    transform: translate(-50%, -12px);
-    opacity: 0;
-    animation: toast 6s 0.7s infinite;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .hit polygon {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  /* The scan line rides the top edge of a box as tall as its travel. */
+  .sweep-clip {
+    position: absolute;
+    inset: 14px;
     z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
   }
-  .phone-toast small {
-    display: block;
-    font-size: 9px;
-    letter-spacing: 0.05em;
-    color: rgba(255, 255, 255, 0.6);
+  .sweep {
+    position: absolute;
+    inset: 7% 4%;
+    opacity: 0;
   }
-  .phone-toast .ok {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--teal-500);
-    color: var(--teal-ink);
-  }
-  @keyframes toast {
-    0%,
-    4% {
-      opacity: 0;
-      transform: translate(-50%, -12px);
-    }
-    8%,
-    40% {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-    46%,
-    100% {
-      opacity: 0;
-      transform: translate(-50%, -12px);
-    }
-  }
-  .sheet {
+  .sweep::before {
+    content: "";
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
-    padding: 10px 16px 26px;
-    border-radius: 26px 26px 0 0;
-    background: #fff;
+    top: -1px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .viewer-meta {
+    margin: 10px 0 0;
+    color: var(--muted);
+  }
+  .viewer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .viewer-note {
+    margin: 12px 0 0;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    font-weight: 400;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .readout {
+    border-top: 1px solid var(--ink);
+  }
+  .readout-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .readout-head h2 {
+    margin: 0;
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
     color: var(--ink);
   }
-  .grab {
-    width: 38px;
-    height: 4px;
-    margin: 0 auto 12px;
-    border-radius: 4px;
-    background: #d5dae1;
-  }
-  .sheet-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 8px;
-    font-size: 15px;
-  }
-  .sheet-head span {
-    font-size: 12px;
+  .readout-state {
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--muted);
+  }
+  .readout-state:global(.is-hit) {
+    color: var(--accent);
+  }
+  .readout dl {
+    margin: 0;
   }
   .row {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 10px;
-    align-items: center;
-    padding: 9px 0;
-    border-top: 1px solid var(--line);
-    font-size: 13px;
-    opacity: 0;
-    animation: row 6s calc(var(--i) * 0.55s + 0.9s) infinite;
-  }
-  .row .sym {
-    font-size: 10px;
-    font-weight: 700;
-    color: #16707c;
-    background: #e6f7f9;
-    padding: 2px 6px;
-    border-radius: 5px;
-  }
-  .row .pr {
-    font-weight: 700;
-  }
-  @keyframes row {
-    0%,
-    3% {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    8%,
-    84% {
-      opacity: 1;
-      transform: none;
-    }
-    94%,
-    100% {
-      opacity: 0;
-    }
-  }
-  .float-card {
-    position: absolute;
-    left: 0;
-    bottom: 150px;
-    display: flex;
-    align-items: center;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
     gap: 12px;
-    padding: 12px 16px 12px 12px;
-    border-radius: 14px;
-    background: #fff;
-    color: var(--ink);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-    font-size: 13px;
-    line-height: 1.35;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule-soft);
   }
-  .float-card strong {
-    display: block;
-    font-size: 14px;
-  }
-  .float-card .qr {
-    display: block;
-    width: 64px;
-    height: 64px;
-  }
-  .float-card .qr :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-  .runs-on {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-    margin-top: 56px;
-    padding-top: 28px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .runs-on > span {
-    flex: none;
-    font-size: 13px;
-    font-weight: 700;
+  .row dt {
+    font: 500 0.72rem/1.9 var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #8ea0b6;
-  }
-  .runs-on .marquee {
-    flex: 1;
-    min-width: 0;
-  }
-  .mq-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 17px;
-    font-weight: 600;
-    color: #c8d2de;
-    white-space: nowrap;
-  }
-  @media (max-width: 1000px) {
-    .hero-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .hero-visual {
-      margin-top: 12px;
-    }
-    .float-card {
-      left: 2%;
-    }
-  }
-  @media (max-width: 520px) {
-    .phone {
-      width: 280px;
-      height: 560px;
-    }
-    .shelf {
-      inset: 64px 14px 210px;
-      gap: 10px;
-    }
-    .float-card {
-      display: none;
-    }
-    .runs-on {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 14px;
-    }
-    .runs-on .marquee {
-      width: 100%;
-    }
-  }
-
-  .cap-card {
-    min-height: 100%;
-  }
-
-  /* Demo teaser */
-  .demo-teaser {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 64px;
-    align-items: center;
-  }
-  .demo-teaser h2 {
-    font-size: clamp(30px, 4vw, 44px);
-  }
-  .muted-lead {
-    font-size: 18px;
     color: var(--muted);
   }
-  .checks {
-    list-style: none;
-    padding: 0;
-    margin: 18px 0 0;
-    display: grid;
-    gap: 10px;
-  }
-  .checks li {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-  }
-  .checks :global(svg) {
-    flex: none;
-    margin-top: 3px;
-    color: var(--teal-600);
-  }
-  .teaser-device {
-    position: relative;
-    border-radius: 28px;
-    padding: 10px;
-    background: linear-gradient(145deg, #1f252e, #0b0e13);
-    box-shadow: 0 40px 80px rgba(10, 20, 35, 0.3);
-  }
-  .teaser-device qrgen-scanner {
-    height: 460px;
-    --qrgen-radius: 20px;
-  }
-  .teaser-result {
-    position: absolute;
-    left: 24px;
-    right: 24px;
-    bottom: -26px;
-    display: flex;
-    flex-direction: column;
-    padding: 12px 16px;
-    border-radius: 12px;
-    background: #fff;
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-soft);
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .teaser-result strong {
-    color: var(--ink);
-    font-size: 15px;
-    word-break: break-all;
-  }
-  @media (max-width: 900px) {
-    .demo-teaser {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 40px;
-    }
-    .teaser-device qrgen-scanner {
-      height: 400px;
-    }
-  }
-
-  /* Industries */
-  .industries {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: 32px;
-    align-items: start;
-  }
-  .ind-tabs {
-    display: grid;
-    gap: 6px;
-  }
-  .ind-tabs button {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 1px solid transparent;
-    background: none;
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--ink-2);
-    text-align: left;
-    cursor: pointer;
-  }
-  .ind-tabs button:hover {
-    background: #fff;
-  }
-  .ind-tabs button[aria-selected="true"] {
-    background: #fff;
-    border-color: var(--line);
-    color: var(--ink);
-    box-shadow: var(--shadow-soft);
-  }
-  .ind-tabs button[aria-selected="true"] :global(svg) {
-    color: var(--teal-600);
-  }
-  .ind-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: 40px;
-    padding: 36px;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid var(--line);
-  }
-  .ind-panel[hidden] {
-    display: none;
-  }
-  .ind-panel h3 {
-    font-size: 30px;
-  }
-  .ind-lead {
-    font-size: 18px;
-    color: var(--muted);
-  }
-  .ind-panel .link-arrow {
-    margin-top: 24px;
-  }
-  .ind-visual {
+  .row dd {
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    align-items: center;
-    justify-content: center;
+    min-height: 1.5em;
+    font: 400 0.9rem/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
   }
-  .code-tile {
+  .row.data dd {
+    min-height: 4.5em;
+  }
+  .row.parsed dd {
+    min-height: 3em;
+  }
+  .row dd :global(.u) {
+    opacity: 0;
+  }
+  @media (max-width: 480px) {
+    .row {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+    }
+  }
+
+  /* ---------- Sections ---------- */
+  .section h2 {
+    max-width: 18ch;
+    margin-bottom: 0.55em;
+  }
+  .section .lede {
+    margin-bottom: 28px;
+  }
+  .fine {
+    max-width: 68ch;
+    margin: 16px 0 0;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .fine a,
+  .fine code {
+    color: var(--ink);
+  }
+  .cmd pre {
+    padding: 22px 0;
+    font-size: clamp(0.9rem, 1.4vw, 1.2rem);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .cmd .prompt {
+    color: var(--muted);
+    user-select: none;
+  }
+  .facts {
+    margin: 28px 0 0;
+  }
+  .facts > div {
     display: grid;
-    place-items: center;
-    width: 100%;
-    max-width: 300px;
-    aspect-ratio: 1;
-    padding: 28px;
-    border-radius: 18px;
-    background: var(--bg-softer);
-    border: 1px dashed #cfd7e2;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule-soft);
   }
-  .code-tile :global(svg) {
+  .facts > div:last-child {
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .facts dt {
+    font: 500 0.72rem/1.9 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .facts dd {
+    margin: 0;
+    max-width: 62ch;
+  }
+  @media (max-width: 560px) {
+    .facts > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+  }
+
+  .code-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .ten :global(pre.astro-code) {
+    margin: 0;
+    padding: 16px 0;
+    border: 0;
+    background: none !important;
+    counter-reset: ln;
+    font-size: 0.82rem;
+    line-height: 1.75;
+  }
+  .ten :global(.line) {
+    counter-increment: ln;
+  }
+  .ten :global(.line)::before {
+    content: counter(ln, decimal-leading-zero);
+    display: inline-block;
+    width: 2.2em;
+    margin-right: 1.2em;
+    color: var(--muted);
+    user-select: none;
+  }
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 32px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.95rem;
+  }
+  .notes li {
+    padding: 12px 0 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .notes b {
+    display: block;
+    margin-bottom: 2px;
+    font: 500 0.72rem/1.5 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 760px) {
+    .notes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .notes li {
+      padding-bottom: 12px;
+    }
+  }
+
+  .sym {
+    min-width: 640px;
+  }
+  .sym td,
+  .sym th {
+    vertical-align: middle;
+  }
+  .sym .col-spec {
+    width: 132px;
+  }
+  .sym .specimen {
+    width: 108px;
+    height: 34px;
+    background: none;
+  }
+  .sym .specimen :global(svg) {
     width: 100%;
     height: 100%;
   }
-  .ind-visual figcaption {
-    font-size: 13.5px;
+  .sym .specimen :global(svg rect:first-child) {
+    fill: none;
+  }
+  .sym .specimen :global(svg g) {
+    fill: var(--ink);
+  }
+  .sym td.no {
     color: var(--muted);
-    text-align: center;
-    max-width: 34ch;
   }
-  @media (max-width: 1000px) {
-    .industries {
-      grid-template-columns: minmax(0, 1fr);
+  .sym small {
+    display: block;
+    max-width: 20ch;
+    font-size: 0.75rem;
+  }
+  .pkg {
+    min-width: 720px;
+  }
+  .pkg .names code {
+    display: block;
+    width: fit-content;
+    white-space: nowrap;
+  }
+  .pkg .names code + code {
+    margin-top: 4px;
+  }
+  .pkg .install code {
+    padding: 0;
+    background: none;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+  .pkg th a {
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 700px) {
+    .sym {
+      min-width: 0;
     }
-    .ind-tabs {
-      display: flex;
-      overflow-x: auto;
-      padding-bottom: 4px;
+    .sym .col-spec,
+    .sym th:nth-child(4),
+    .sym td:nth-child(4) {
+      display: none;
     }
-    .ind-tabs button {
-      white-space: nowrap;
-      font-size: 15px;
-    }
-    .ind-panel {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 24px;
-    }
-  }
-
-  .stats-band {
-    background: var(--navy-850);
-  }
-
-  .cta-band {
-    padding: 88px 0;
-  }
-  .cta-inner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 32px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .cta-inner h2 {
-    font-size: clamp(32px, 4.4vw, 52px);
-    color: #fff;
-    margin-bottom: 12px;
-  }
-  .cta-inner p {
-    font-size: 18px;
-    max-width: 44ch;
-    margin: 0;
-  }
-  .cta-inner .hero-ctas {
-    margin-top: 0;
   }
 </style>

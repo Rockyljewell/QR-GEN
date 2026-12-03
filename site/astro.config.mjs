@@ -1,5 +1,6 @@
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
+import codeTheme from "./code-theme.mjs";
 
 // GitHub Pages project site. Override with SITE / BASE env vars for other hosts
 // (e.g. BASE=/ for a custom domain or Netlify/Vercel).
@@ -13,7 +14,7 @@ export default defineConfig({
   integrations: [sitemap()],
   markdown: {
     shikiConfig: {
-      theme: "github-dark-dimmed",
+      theme: codeTheme,
       wrap: false,
     },
   },

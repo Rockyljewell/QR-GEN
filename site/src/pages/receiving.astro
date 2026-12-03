@@ -11,11 +11,11 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
 ---
 
 <Base title="Receive a delivery" description="Scan product barcodes, confirm received quantities against a delivery list, record corrections and export a local receiving record.">
-  <section class="section-sm hero-bg dark">
+  <section class="page-head compact tool-head">
     <div class="container">
-      <span class="tag">Retail receiving</span>
-      <h1>Check a delivery, one confirmation at a time</h1>
-      <p class="intro">Scan to identify a product, then confirm how many you received. Compare against your expected quantities and keep a record of corrections. Everything stays in this browser.</p>
+      <p class="kicker">Receiving</p>
+      <h1>Check a delivery, one confirmation at a time.</h1>
+      <p class="lede">Scan to identify a product, then confirm how many you received. Compare against your expected quantities and keep a record of corrections. Everything stays in this browser.</p>
     </div>
   </section>
   <section class="section-sm">
@@ -27,7 +27,7 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
           <button class="btn btn-dark" type="submit" disabled>New delivery</button>
         </form>
         <label class="field">Saved deliveries<select id="delivery-select" disabled><option value="">No saved deliveries</option></select></label>
-        <button id="sample-delivery" class="btn btn-light" type="button" disabled>Try a sample delivery</button>
+        <button id="sample-delivery" class="btn" type="button" disabled>Try a sample delivery</button>
       </div>
       <p id="receiving-message" role="status" aria-live="polite">Opening saved deliveries…</p>
       <p id="storage-warning" class="help" role="status" hidden></p>
@@ -69,7 +69,7 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
             <p>This barcode is not on the expected list. Add it as an unexpected product before confirming a quantity.</p>
             <fieldset data-editor disabled>
               <label class="field">Product name<input id="unknown-name" maxlength="120" required /></label>
-              <button class="btn btn-light btn-sm" type="submit">Add unexpected product</button>
+              <button class="btn btn-sm" type="submit">Add unexpected product</button>
             </fieldset>
           </form>
           <form id="confirm-quantity" hidden>
@@ -83,7 +83,7 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
             <fieldset data-editor disabled>
               <label class="field">Correct total received<input id="correction-quantity" type="number" min="0" max="1000000" step="1" required /></label>
               <label class="field">Reason<input id="correction-reason" maxlength="240" required placeholder="For example, one damaged item" /></label>
-              <button class="btn btn-light btn-sm" type="submit">Save correction</button>
+              <button class="btn btn-sm" type="submit">Save correction</button>
             </fieldset>
             <p class="help">If another tab changes this delivery while you edit, review the latest totals before retrying a correction.</p>
           </form>
@@ -91,7 +91,7 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
         </aside>
       </div>
       <section class="panel delivery-results" aria-label="Delivery totals">
-        <div class="results-head"><div><h2 id="delivery-title">Your delivery</h2><p id="delivery-revision" class="help">No delivery selected</p></div><button id="export-delivery" type="button" class="btn btn-light btn-sm" disabled><Icon name="download" size={16} /> Export receiving record</button></div>
+        <div class="results-head"><div><h2 id="delivery-title">Your delivery</h2><p id="delivery-revision" class="help">No delivery selected</p></div><button id="export-delivery" type="button" class="btn btn-sm" disabled><Icon name="download" size={16} /> Export receiving record</button></div>
         <p id="delivery-summary">Create a delivery to begin.</p>
         <div class="table-scroll" tabindex="0" aria-label="Product quantities"><table><thead><tr><th scope="col">Product</th><th scope="col">Expected</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Choose product</span></th></tr></thead><tbody id="product-rows"></tbody></table></div>
         <details><summary>Confirmation and correction history</summary><ol id="receiving-history"></ol></details>
@@ -102,46 +102,45 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
 </Base>
 <script>import "../scripts/receiving";</script>
 <style>
-  h1 { font-size: clamp(32px, 5vw, 50px); margin: 20px 0 14px; max-width: 22em; }
-  .intro { max-width: 48em; font-size: 18px; }
-  h2 { margin: 0 0 18px; font-size: 21px; }
-  h3 { font-size: 18px; margin-top: 28px; }
+  h1 { max-width: 18ch; }
+  h2 { margin: 0 0 18px; font-size: 1.5rem; font-stretch: 70%; text-transform: none; }
+  h3 { font-size: 1.125rem; font-stretch: 80%; margin-top: 28px; text-transform: none; }
   .delivery-bar { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 24px; align-items: end; margin-bottom: 20px; }
   .delivery-create { display: flex; align-items: end; gap: 12px; }
   .delivery-create .field { flex: 1; min-width: 0; }
   .delivery-bar .field { margin-bottom: 0; }
   .receiving-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-  .panel { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-soft); min-width: 0; }
+  .panel { border-top: 1px solid var(--ink); padding: 18px 0 0; min-width: 0; }
   .scan-panel, .delivery-results { margin-top: 24px; }
   .confirmation { position: sticky; top: calc(var(--header-h) + 24px); }
   #confirm-quantity, #unknown-item { scroll-margin: calc(var(--header-h) + 16px) 0 16px; }
-  .delivery-bar { padding: 20px 24px; border-radius: var(--radius-lg); background: var(--bg-soft); }
+  .delivery-bar { padding: 0 0 18px; border-bottom: 1px solid var(--ink); }
   .table-scroll:has(tbody:empty) { display: none; }
   .sample-labels { margin-top: 20px; }
-  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; font-weight: 600; }
-  input, select { width: 100%; border: 1px solid #9ba7b4; border-radius: 8px; padding: 11px 12px; background: var(--white); color: var(--ink); font: inherit; font-weight: 400; min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+  input, select { width: 100%; border: 1px solid var(--ink); border-radius: 0; padding: 10px 12px; background: var(--paper); letter-spacing: 0; text-transform: none; color: var(--ink); font: inherit; font-weight: 400; min-width: 0; }
   input[type="file"] { font-size: 13px; }
   .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-  .help { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .help { font: 400 0.82rem/1.55 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
   .field-help { margin: -8px 0 16px; }
   .image-field { margin-top: 20px; }
   /* Batch mode keeps its results list inside the element, so leave room for a usable camera view. */
-  qrgen-scanner { display: block; height: 520px; height: min(520px, 75svh); border-radius: var(--radius); overflow: hidden; }
+  qrgen-scanner { display: block; height: 520px; height: min(520px, 75svh); overflow: hidden; }
   #observations { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
   #observations :global(button) { width: 100%; justify-content: start; text-align: left; overflow-wrap: anywhere; white-space: normal; }
   #selected-code { overflow-wrap: anywhere; font-weight: 600; }
   #receiving-message { min-height: 1.6em; font-weight: 600; }
-  #receiving-message[data-error="true"] { color: #9d2334; }
+  #receiving-message[data-error="true"] { color: var(--ink); font-weight: 700; }
   .results-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 16px; }
   .results-head h2 { margin-bottom: 8px; }
   .table-scroll { position: relative; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
-  .table-scroll :global(th), .table-scroll :global(td) { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .table-scroll :global(th), .table-scroll :global(td) { padding: 12px 10px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
   #product-rows :global(td:first-child) { min-width: 160px; max-width: 300px; overflow-wrap: anywhere; }
   #product-rows :global(code) { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   #product-rows :global([data-col="status"]) { min-width: 110px; }
-  details { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
+  details { margin-top: 24px; border-top: 1px solid var(--rule-soft); padding-top: 16px; }
   summary { cursor: pointer; font-weight: 600; margin-bottom: 16px; }
   #receiving-history { max-height: 300px; overflow-y: auto; padding-left: 24px; font-size: 14px; }
   #receiving-history :global(li) { overflow-wrap: anywhere; margin-bottom: 8px; }
@@ -149,9 +148,8 @@ const labels = await Promise.all(samples.map(item => barcodeSvg(item.code, { sym
   figure { margin: 0; min-width: 0; }
   figure :global(svg) { width: 100%; height: auto; }
   figcaption { font-size: 12px; overflow-wrap: anywhere; }
-  button:disabled { opacity: .45; cursor: default; }
-  [hidden] { display: none; }
+    [hidden] { display: none; }
   @media (max-width: 1000px) { .delivery-bar { grid-template-columns: 1fr 1fr; } .delivery-create { grid-column: 1 / -1; } }
-  @media (max-width: 760px) { .receiving-grid { grid-template-columns: 1fr; gap: 24px; } .panel, .delivery-bar { padding: 18px; } .confirmation { position: static; } }
+  @media (max-width: 760px) { .receiving-grid { grid-template-columns: 1fr; gap: 24px; }  .confirmation { position: static; } }
   @media (max-width: 420px) { .delivery-bar, .field-row { grid-template-columns: 1fr; } .delivery-create { flex-direction: column; align-items: stretch; } }
 </style>

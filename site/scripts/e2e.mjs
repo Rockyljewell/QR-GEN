@@ -2,6 +2,7 @@
 // videos (Y4M) containing barcodes. Usage: npm run build && npm run test:e2e
 //   E2E_BASE_URL=http://127.0.0.1:4321/QR-GEN/   use an already running server
 //   CHROMIUM_PATH=/path/to/chrome                 use a specific browser binary
+//   E2E_TEST_FILTER="ten-line|share dialog"       run only the tests whose name matches
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -37,7 +38,7 @@ async function startServer() {
   throw new Error(`preview server did not start\n${serverLog}`);
 }
 
-const IGNORED_CONSOLE = /ERR_CERT|ERR_TOO_MANY_RETRIES|fonts\.g(oogleapis|static)|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_TUNNEL|ERR_PROXY/;
+const IGNORED_CONSOLE = /ERR_CERT|ERR_TOO_MANY_RETRIES|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_TUNNEL|ERR_PROXY/;
 
 async function withBrowser(video, fn) {
   const args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"];
@@ -56,7 +57,28 @@ async function withBrowser(video, fn) {
   }
 }
 
+// A machine that has a camera but refuses the permission prompt: headless Chromium denies
+// getUserMedia when the fake-UI flag is absent.
+async function withDeniedCamera(fn, viewport = { width: 1360, height: 960 }) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--use-fake-device-for-media-stream"] });
+  const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport });
+  const errors = [];
+  const external = new Set();
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (/^https?:$/.test(url.protocol) && url.origin !== new URL(BASE).origin) external.add(url.host);
+  });
+  try {
+    await fn(page, errors, external);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function test(name, fn) {
+  // E2E_TEST_FILTER="ten-line|share dialog" runs only the tests whose name contains one of the parts.
+  if (process.env.E2E_TEST_FILTER && !process.env.E2E_TEST_FILTER.split("|").some((part) => name.includes(part))) return;
   const t0 = Date.now();
   try {
     await fn();
@@ -124,21 +146,96 @@ await test("SDK hero shows install commands and copy works", async () => {
   });
 });
 
-await test("home scanner decodes a QR code from the camera", async () => {
+await test("home hero decodes a QR code from the camera", async () => {
   await withBrowser(qrVideo, async (page, errors) => {
     await page.goto(u(""), { waitUntil: "load" });
     const result = page.evaluate(
       () => new Promise((resolve) => document.querySelector("[data-home-scanner]").addEventListener("scan", (e) => resolve(e.detail.barcode), { once: true })),
     );
-    await page.locator("[data-home-scanner]").scrollIntoViewIfNeeded();
-    await page.locator("[data-home-scanner]").locator('button[data-a="start"]').click();
+    // The hero uses the camera by itself when permission is already granted; otherwise ask for it.
+    await page.waitForFunction(() => document.querySelector("[data-hero-state]").textContent !== "Waiting", null, { timeout: 15000 });
+    const camera = page.locator("[data-hero-camera]");
+    if ((await camera.textContent()).trim() !== "Stop camera") await camera.click();
     const b = await Promise.race([result, new Promise((r) => setTimeout(() => r(null), 15000))]);
     assert(b, "no scan within 15 s");
     assert(b.symbology === "qr" && b.data === "https://rockyljewell.github.io/QR-GEN/e2e", `unexpected ${JSON.stringify(b).slice(0, 120)}`);
     assert(b.location.topLeft.x > 200 && b.location.topLeft.x < 260, `location off: ${JSON.stringify(b.location.topLeft)}`);
     const engine = await page.evaluate(() => document.querySelector("[data-home-scanner]").scanner.stats.engine);
     assert(engine === "worker", `engine was ${engine}`);
+    // The decoded result is typed out beside the scanner.
+    await page.waitForFunction(() => document.querySelector('[data-f="source"]').textContent.startsWith("Camera"), null, { timeout: 5000 });
+    const readout = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.textContent])));
+    assert(readout.symbology === "QR Code" && readout.data === "https://rockyljewell.github.io/QR-GEN/e2e" && readout.parsed === "URL", `readout ${JSON.stringify(readout)}`);
+    await camera.click();
+    assert(await page.locator("[data-home-scanner]").isHidden(), "stopping the camera did not return to the drawn samples");
     assert(errors.length === 0, errors.join("; "));
+  });
+});
+
+await test("home hero decodes every drawn sample with the camera denied", async () => {
+  await withDeniedCamera(async (page, errors, external) => {
+    await page.goto(u(""), { waitUntil: "load" });
+    await page.locator("[data-hero-camera]").click();
+    await page.waitForFunction(() => document.querySelector("[data-hero-note]").textContent.startsWith("No camera"), null, { timeout: 15000 });
+    assert(await page.locator("[data-home-scanner]").isHidden(), "the scanner element stayed on screen after the camera was refused");
+    await page.locator("[data-hero-pause]").click();
+    const expected = [
+      ["QR Code", "https://rockyljewell.github.io/QR-GEN/", "URL"],
+      ["EAN-13", "5901234123457", "Product number"],
+      ["Data Matrix", "(01)09501101530003(17)271231(10)LOT4815", "GS1"],
+      ["Code 128", "QRGEN-DEMO-128", "Plain text"],
+      ["PDF417", "ANSI 636014100002DL", "Driver license (AAMVA) · JANE Q SAMPLE"],
+    ];
+    const seen = [];
+    for (let i = 0; i < expected.length; i++) {
+      // Step with the button: from wherever the loop was to sample i + 1.
+      for (let guard = 0; guard < expected.length + 1; guard++) {
+        const at = await page.locator("[data-hero-source]").textContent();
+        if (at === `Drawn sample ${i + 1} of ${expected.length}`) break;
+        await page.locator("[data-hero-next]").click();
+      }
+      await page.waitForFunction((n) => document.querySelector('[data-f="source"]').textContent.startsWith(`Drawn sample ${n} of`) && document.querySelector("[data-hero-state]").textContent === "Decoded", i + 1, { timeout: 15000 });
+      const r = await page.evaluate(() => ({
+        ...Object.fromEntries([...document.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.textContent])),
+        outlined: [...document.querySelectorAll("[data-hero-sample]:not([hidden]) polygon")].some((p) => p.getAttribute("points").split(" ").length === 4),
+        hit: document.querySelector("[data-hero-frame]").classList.contains("is-hit"),
+      }));
+      const [symbology, data, parsed] = expected[i];
+      assert(r.symbology === symbology && r.data.includes(data) && r.parsed.startsWith(parsed), `sample ${i + 1}: ${JSON.stringify(r).slice(0, 240)}`);
+      assert(/^\d+(\.\d)? ms$/.test(r.time), `sample ${i + 1} decode time "${r.time}"`);
+      assert(r.outlined && r.hit, `sample ${i + 1} was decoded but not outlined`);
+      seen.push(symbology);
+    }
+    assert(seen.length === 5, `decoded ${seen.join(", ")}`);
+    assert(external.size === 0, `third-party requests: ${[...external].join(", ")}`);
+    assert(errors.length === 0, errors.join("; "));
+  });
+});
+
+await test("the ten-line sample on the home page works as printed", async () => {
+  await withBrowser(qrVideo, async (page, errors) => {
+    await page.goto(u(""), { waitUntil: "load" });
+    const listing = await page.locator(".ten pre").textContent();
+    assert(listing.split("\n").length === 10, `the listing has ${listing.split("\n").length} lines`);
+    // Serve the listing from this build instead of the public site, and the engine it would
+    // fetch from jsDelivr from the local copy, so the test needs no network.
+    const html = listing.replaceAll("https://rockyljewell.github.io/QR-GEN/", new URL(BASE).pathname);
+    assert(html !== listing, "the listing does not load the SDK from the site");
+    await page.route(u("ten-lines.html"), (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><title>Ten lines</title>${html}` }));
+    await page.context().route("https://cdn.jsdelivr.net/**", async (route) => {
+      const local = await page.request.get(u(`sdk/wasm/${route.request().url().split("/").pop()}`));
+      await route.fulfill({ contentType: "application/wasm", body: await local.body() });
+    });
+    const logged = new Promise((resolve) => page.on("console", (m) => m.type() === "log" && resolve(m.text())));
+    // A full-width element only 420px tall crops the fake camera frame to a thin band that cuts
+    // the test code in half. Use a narrow page so the whole frame is in view.
+    await page.setViewportSize({ width: 600, height: 800 });
+    await page.goto(u("ten-lines.html"));
+    const line = await Promise.race([logged, new Promise((r) => setTimeout(() => r(null), 15000))]);
+    assert(line === "QR Code https://rockyljewell.github.io/QR-GEN/e2e", `console.log printed ${JSON.stringify(line)}`);
+    // The scanner starts without a tap here, so Chrome refuses the success vibration. Nothing else may be logged.
+    const unexpected = errors.filter((e) => !/navigator\.vibrate/.test(e));
+    assert(unexpected.length === 0, unexpected.join("; "));
   });
 });
 
@@ -641,7 +738,7 @@ await test("share dialog links every network, copies the link and shows a scanna
   await withBrowser(null, async (page, errors) => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(u("pricing/"));
-    await page.click(".header-actions [data-share-open]");
+    await page.click(".site-footer [data-share-open]");
     await page.waitForSelector("[data-share][open]");
     const info = await page.evaluate(() => {
       const d = document.querySelector("[data-share]");
@@ -669,14 +766,49 @@ await test("share dialog links every network, copies the link and shows a scanna
     assert(decoded === info.url, `QR decoded to ${decoded}`);
     await page.keyboard.press("Escape");
     assert(!(await page.locator("[data-share]").evaluate((d) => d.open)), "dialog did not close");
-    // Footer strip: inline networks, copy link and "More" re-opens the dialog.
-    const footer = await page.locator(".footer-share-list [data-share-target]").count();
-    assert(footer === 8, `footer has ${footer} networks`);
-    await page.click(".footer-share-list [data-share-open]");
-    assert(await page.locator("[data-share]").evaluate((d) => d.open), "footer More did not open the dialog");
+    // The footer also copies the page link without opening the dialog.
+    await page.evaluate(() => navigator.clipboard.writeText(""));
+    await page.click(".site-footer [data-copy]");
+    assert((await page.evaluate(() => navigator.clipboard.readText())) === info.url, "footer Copy link did not copy the page URL");
+    assert(!(await page.locator("[data-share]").evaluate((d) => d.open)), "Copy link opened the dialog");
     assert(errors.length === 0, errors.join("; "));
   });
 });
+await test("demo decodes its sample codes with the camera denied", async () => {
+  await withDeniedCamera(async (page, errors, external) => {
+    await page.goto(u("demo/"));
+    await page.locator("#demo-scanner").locator('button[data-a="start"]').click();
+    await page.waitForFunction(() => document.querySelector("#demo-scanner").state === "error", null, { timeout: 15000 });
+    assert((await page.locator(".result-item").count()) === 0, "results before any sample was decoded");
+    const samples = page.locator("[data-decode-sample]");
+    const count = await samples.count();
+    assert(count === 6, `expected 6 sample codes, found ${count}`);
+    for (let i = 0; i < count; i++) {
+      await samples.nth(i).click();
+      await page.waitForFunction((n) => document.querySelectorAll("[data-results] .result-item").length === n, i + 1, { timeout: 15000 });
+    }
+    const status = await page.locator("[data-sample-status]").textContent();
+    assert(/^Decoded PDF417 in [\d.]+ ms, without a camera\.$/.test(status), `status "${status}"`);
+    const payloads = await page.evaluate(() => [...document.querySelectorAll("[data-results] button[data-copy]")].map((b) => b.dataset.copy).reverse());
+    assert(payloads[0] === "https://rockyljewell.github.io/QR-GEN/" && payloads[1] === "5901234123457" && payloads[2] === "(01)09501101530003(17)271231(10)LOT4815" && payloads[3] === "QRGEN-DEMO-128" && payloads[4].startsWith("WIFI:T:WPA;S:QRGen Cafe") && payloads[5].includes("ANSI 636014100002DL"), `payloads ${JSON.stringify(payloads).slice(0, 300)}`);
+    const text = await page.locator("[data-results]").textContent();
+    assert(text.includes("GS1 element string") && text.includes("Wi-Fi network") && text.includes("JANE Q SAMPLE"), "parsed content missing from the results");
+    // ID mode only reads PDF417, with or without a camera.
+    await page.click('[data-action="clear"]');
+    await page.click('[data-mode="id"]');
+    await samples.nth(0).click();
+    await page.waitForFunction(() => document.querySelector("[data-sample-status]").textContent.startsWith("Not read"), null, { timeout: 15000 });
+    await samples.nth(5).click();
+    await page.waitForFunction(() => document.querySelectorAll("[data-results] .id-card").length === 1, null, { timeout: 15000 });
+    // The image tab works the same way without a camera.
+    await page.goto(u("demo/#image"));
+    await page.click('[data-sample="many"]');
+    await page.waitForFunction(() => document.querySelectorAll("[data-img-results] .result-item").length === 12, null, { timeout: 20000 });
+    assert(external.size === 0, `third-party requests: ${[...external].join(", ")}`);
+    assert(errors.length === 0, errors.join("; "));
+  });
+});
+
 await test("search finds docs", async () => {
   await withBrowser(null, async (page) => {
     await page.goto(u("docs/"));

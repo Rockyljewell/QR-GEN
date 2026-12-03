@@ -24,6 +24,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   return node;
 }
 
+const INK = "#101110";
+const MUTED = "#5c5d58";
+const ACCENT = "#d4311c";
+
 const AAMVA_SAMPLE =
   "@\n\u001e\rANSI 636014100002DL00410279ZC03200024DLDAQD1234567\nDCSSAMPLE\nDACJANE\nDADQ\nDBB01311990\nDBA01312028\nDBD02012020\nDBC2\nDAYBRO\nDAU065 IN\nDAG123 MAIN ST\nDAISACRAMENTO\nDAJCA\nDAK958140000\nDCGUSA\n\rZCZCAA\r";
 
@@ -288,6 +292,53 @@ $$<HTMLInputElement | HTMLSelectElement>("[data-opt]").forEach((input) =>
   }),
 );
 
+// Sample codes: select one to decode it here, with the symbologies the scanner has enabled.
+const sampleStatus = $("[data-sample-status]");
+let sampleSeq = 0;
+async function svgCanvas(svg: SVGSVGElement): Promise<HTMLCanvasElement> {
+  const { width, height } = svg.viewBox.baseVal;
+  const k = Math.max(1, Math.min(6, Math.floor(640 / Math.max(width, height))));
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  copy.setAttribute("width", String(width * k));
+  copy.setAttribute("height", String(height * k));
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  await img.decode();
+  const c = el("canvas", { width: width * k, height: height * k });
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+$$<HTMLButtonElement>("[data-decode-sample]").forEach((btn) =>
+  btn.addEventListener("click", async () => {
+    const seq = ++sampleSeq;
+    const label = btn.querySelector(".sample-label")?.textContent ?? "sample";
+    sampleStatus.textContent = `Decoding ${label}…`;
+    try {
+      const canvas = await svgCanvas(btn.querySelector<SVGSVGElement>("svg")!);
+      const enabled: Symbology[] = mode === "id" ? ["pdf417"] : [...selected];
+      const t0 = performance.now();
+      const found = await scanImage(canvas, { symbologies: enabled });
+      const ms = performance.now() - t0;
+      if (seq !== sampleSeq) return;
+      if (!found.length) {
+        sampleStatus.textContent = mode === "id" ? `Not read: ID mode only reads PDF417 (${label}).` : `Not read: ${label} is not among the enabled symbologies.`;
+        return;
+      }
+      addResults(found);
+      sampleStatus.textContent = `Decoded ${found[0]!.symbologyName} in ${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms, without a camera.`;
+      btn.classList.add("is-hit");
+      setTimeout(() => btn.classList.remove("is-hit"), 1600);
+    } catch (err) {
+      if (seq !== sampleSeq) return;
+      sampleStatus.textContent = `Could not decode: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }),
+);
+
 // Result actions
 function csvCell(v: string): string {
   return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -333,39 +384,37 @@ async function sampleCanvas(kind: string): Promise<HTMLCanvasElement> {
   const c = el("canvas", { width: 1000, height: 640 });
   const ctx = c.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "#e9edf2";
+  ctx.fillStyle = "#dedcd5";
   ctx.fillRect(0, 0, c.width, c.height);
   const card = (x: number, y: number, w: number, h: number, fill = "#fff") => {
     ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 18);
-    ctx.fill();
+    ctx.fillRect(x, y, w, h);
   };
-  const text = (t: string, x: number, y: number, size = 22, weight = 600, color = "#111") => {
+  const text = (t: string, x: number, y: number, size = 22, weight = 600, color = INK) => {
     ctx.fillStyle = color;
-    ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
+    ctx.font = `${weight} ${size}px Archivo, system-ui, sans-serif`;
     ctx.fillText(t, x, y);
   };
   if (kind === "label") {
     card(60, 60, 880, 520);
-    text("QRGEN ORGANIC", 100, 130, 20, 700, "#1f7f8c");
+    text("QRGEN ORGANIC", 100, 130, 20, 700, MUTED);
     text("Oat Milk, Barista Edition", 100, 175, 34, 800);
-    text("1 L · Best before 31 Dec 2027", 100, 215, 20, 500, "#555");
+    text("1 L · Best before 31 Dec 2027", 100, 215, 20, 500, MUTED);
     ctx.drawImage(await codeBitmap("5901234123457", "ean13", 4), 100, 280);
     ctx.drawImage(await codeBitmap("https://rockyljewell.github.io/QR-GEN/", "qr", 7), 660, 250);
-    text("$2.49", 100, 540, 40, 800, "#b0271f");
+    text("$2.49", 100, 540, 40, 800);
   } else if (kind === "parcel") {
     card(60, 40, 880, 560);
     text("SHIP TO: QRGEN WAREHOUSE 3, 10001 NEW YORK", 100, 100, 22, 700);
-    text("PARCEL 1 OF 1 · 4.2 KG", 100, 136, 18, 500, "#555");
+    text("PARCEL 1 OF 1 · 4.2 KG", 100, 136, 18, 500, MUTED);
     ctx.drawImage(await codeBitmap("(00)095011015300000018(420)10001", "code128", 2, true), 90, 170);
     ctx.drawImage(await codeBitmap("1Z999AA10123456784", "code128", 2), 90, 390);
     ctx.drawImage(await codeBitmap("(01)09501101530003(10)LOT4815(3103)004200", "data-matrix", 7, true), 730, 330);
   } else if (kind === "license") {
-    card(80, 70, 840, 500, "#f4f1e8");
-    text("SAMPLE · NOT A REAL DOCUMENT", 120, 130, 20, 800, "#8a5300");
+    card(80, 70, 840, 500, "#f6f5f1");
+    text("SAMPLE · NOT A REAL DOCUMENT", 120, 130, 20, 800);
     ctx.drawImage(await codeBitmap(AAMVA_SAMPLE, "pdf417", 3), 120, 170);
-    text("Back of a US driver license (AAMVA PDF417)", 120, 540, 18, 500, "#555");
+    text("Back of a US driver license (AAMVA PDF417)", 120, 540, 18, 500, MUTED);
   } else {
     const codes: [string, string, number, boolean?][] = [
       ["https://rockyljewell.github.io/QR-GEN/", "qr", 4],
@@ -418,10 +467,10 @@ function drawStage(source: CanvasImageSource, w: number, h: number, barcodes: Ba
     ctx.beginPath();
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.closePath();
-    ctx.fillStyle = "rgba(92, 201, 214, 0.22)";
+    ctx.fillStyle = "rgba(212, 49, 28, 0.14)";
     ctx.fill();
     ctx.lineWidth = lw;
-    ctx.strokeStyle = "#3db1c0";
+    ctx.strokeStyle = ACCENT;
     ctx.stroke();
   }
 }

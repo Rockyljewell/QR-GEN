@@ -1,6 +1,4 @@
 ---
-import Icon from "./Icon.astro";
-
 interface Tab {
   label: string;
   text: string;
@@ -50,7 +48,6 @@ function highlight(text: string): string {
     tabs.map((t, i) => (
       <div class="panel" role={showTabs ? "tabpanel" : undefined} id={`${id}-panel-${i}`} aria-labelledby={showTabs ? `${id}-tab-${i}` : undefined} hidden={i !== 0}>
         <button class="copy-btn" type="button" data-copy-target={`#${id}-code-${i}`} aria-label={`Copy ${t.label}`}>
-          <Icon name="copy" size={14} />
           <span>Copy</span>
         </button>
         {t.kind === "prompt" ? (

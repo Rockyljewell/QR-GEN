@@ -281,7 +281,7 @@ async function screenshot(page, name) {
 async function design(page) {
   return page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
-    return { tokens: Object.fromEntries(["--ink", "--muted", "--line", "--white", "--teal-500", "--radius", "--radius-lg", "--font-sans", "--font-display"].map((name) => [name, root.getPropertyValue(name).trim()])), body: getComputedStyle(document.body).fontFamily, heading: getComputedStyle(document.querySelector("h1")).fontFamily };
+    return { tokens: Object.fromEntries(["--paper", "--ink", "--accent", "--muted", "--rule-soft", "--tint", "--font-sans", "--font-display", "--font-mono"].map((name) => [name, root.getPropertyValue(name).trim()])), body: getComputedStyle(document.body).fontFamily, heading: getComputedStyle(document.querySelector("h1")).fontFamily };
   });
 }
 async function test(name, run, { width = 1280, video = mixedVideo, expectedCameraError = false } = {}) {
@@ -566,7 +566,9 @@ try {
   });
 
   for (const width of [320, 390]) await test(`keyboard target and keyed highlight focus at ${width}px`, async (page) => {
-    const home = await page.goto(BASE); assert.ok(home?.ok()); const original = await design(page);
+    // The home page loads its scanner after first paint; let that finish before leaving, or the
+    // resource audit tries to read a response body that the navigation has already discarded.
+    const home = await page.goto(BASE, { waitUntil: "networkidle" }); assert.ok(home?.ok()); const original = await design(page);
     await goto(page); assert.deepEqual(await design(page), original);
     await page.locator("#target-code").fill(TARGET);
     await page.locator("#target-code").press("Shift+Enter");

@@ -28,9 +28,12 @@ const ogImage = new URL(url("/og.png"), Astro.site).href;
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#373737" />
+    <meta name="theme-color" content="#f6f5f1" />
     <link rel="icon" href={url("/favicon.svg")} type="image/svg+xml" />
     <link rel="alternate" type="text/plain" href={url("/llms.txt")} title="llms.txt" />
+    <!-- Fonts are self-hosted: the site makes no third-party requests. -->
+    <link rel="preload" href={url("/fonts/archivo-latin-wdth-normal.woff2")} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={url("/fonts/ibm-plex-mono-latin-500-normal.woff2")} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="QRGen" />
     <meta property="og:title" content={pageTitle} />
@@ -45,12 +48,6 @@ const ogImage = new URL(url("/og.png"), Astro.site).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="author" content={AUTHOR.name} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@300;400&display=swap"
-    />
     <script is:inline define:vars={{ wasmBase: url("/sdk/wasm/") }}>
       // Self-host the decoding engine (the SDK reads this before loading the wasm).
       window.QRGEN_WASM_BASE = wasmBase;
@@ -63,7 +60,7 @@ const ogImage = new URL(url("/og.png"), Astro.site).href;
     <main id="main">
       <slot />
     </main>
-    {!noFooter && <Footer pageUrl={canonical} pageTitle={pageTitle} />}
+    {!noFooter && <Footer pageUrl={canonical} />}
     <Search />
     <ShareDialog url={canonical} title={pageTitle} />
     <script>
@@ -110,13 +107,20 @@ const ogImage = new URL(url("/og.png"), Astro.site).href;
         btn.className = "copy-btn";
         btn.dataset.copyTarget = `#${pre.id}`;
         btn.setAttribute("aria-label", "Copy code");
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy</span>';
+        btn.innerHTML = "<span>Copy</span>";
         wrap.appendChild(btn);
       });
       document.querySelectorAll<HTMLQuoteElement>(".prose blockquote").forEach((bq) => {
         const t = bq.textContent?.trim() ?? "";
         if (t.startsWith("Warning:")) bq.classList.add("warning");
         else if (t.startsWith("Tip:")) bq.classList.add("tip");
+      });
+
+      // The scanner element shows the accent only while it is reading (see global.css).
+      document.addEventListener("statechange", (e) => {
+        const el = e.target as Element | null;
+        const state = (e as CustomEvent<{ state?: string }>).detail?.state;
+        if (el?.localName === "qrgen-scanner") el.toggleAttribute("data-live", state === "scanning" || state === "paused");
       });
     </script>
   </body>
