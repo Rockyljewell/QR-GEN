@@ -5,11 +5,11 @@ import { url } from "../lib/site";
 ---
 
 <Base title="Make a printed QR code" description="Make a QR code for your link, text or Wi-Fi network. Plan it for the space and printer you have, then check and download it locally.">
-  <section class="section-sm hero-bg dark">
+  <section class="page-head compact tool-head">
     <div class="container">
-      <span class="tag">QR print planner</span>
-      <h1>A QR code that fits your print</h1>
-      <p class="intro">Choose what to share and how much space you have. QRGen keeps the white border and uses whole printer dots to avoid blurry edges. Your content stays on this device.</p>
+      <p class="kicker">QR print planner</p>
+      <h1>A QR code that fits your print.</h1>
+      <p class="lede">Choose what to share and how much space you have. QRGen keeps the white border and uses whole printer dots to avoid blurry edges. Your content stays on this device.</p>
     </div>
   </section>
   <section class="section-sm">
@@ -67,8 +67,8 @@ import { url } from "../lib/site";
         <p class="geometry" data-plan-geometry></p>
         <div class="actions">
           <button type="button" class="btn btn-dark" data-plan-download="svg" disabled><Icon name="download" size={16} /> Download SVG</button>
-          <button type="button" class="btn btn-light" data-plan-download="png" disabled><Icon name="download" size={16} /> PNG</button>
-          <button type="button" class="btn btn-light" data-plan-verify disabled>Check exported PNG</button>
+          <button type="button" class="btn" data-plan-download="png" disabled><Icon name="download" size={16} /> PNG</button>
+          <button type="button" class="btn" data-plan-verify disabled>Check exported PNG</button>
         </div>
         <p class="verification" data-plan-verification role="status" aria-live="polite"></p>
         <p class="print-help">Print the SVG at 100% size, with no “fit to page”. For PNG, use the reported physical width at your selected DPI. Test a printed sample with the phones and scanners people will use.</p>
@@ -87,31 +87,29 @@ import { url } from "../lib/site";
 </script>
 
 <style>
-  h1 { font-size: clamp(32px, 5vw, 50px); margin: 20px 0 14px; max-width: 20em; }
-  .intro { max-width: 48em; font-size: 18px; }
   .planner-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-  h2 { margin: 0 0 18px; font-size: 21px; }
+  h1 { max-width: 18ch; }
+  h2 { margin: 0 0 18px; font-size: 1.5rem; font-stretch: 70%; text-transform: none; }
   form h2:not(:first-child) { margin-top: 30px; }
-  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; font-weight: 600; }
-  input:not([type="checkbox"]), select, textarea { width: 100%; border: 1px solid #9ba7b4; border-radius: 8px; padding: 11px 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 400; }
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+  input:not([type="checkbox"]), select, textarea { width: 100%; border: 1px solid var(--ink); border-radius: 0; padding: 10px 12px; background: var(--paper); letter-spacing: 0; text-transform: none; color: var(--ink); font: inherit; font-weight: 400; }
   textarea { resize: vertical; }
-  small, .print-help, .device-help { display: block; font-size: 13px; color: var(--muted); font-weight: 400; line-height: 1.6; }
+  small, .print-help, .device-help { display: block; font: 400 0.82rem/1.55 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
   .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-  fieldset { margin: 0 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+  fieldset { margin: 0 0 18px; padding: 16px; border: 1px solid var(--ink); border-radius: 0; }
   fieldset[hidden], [hidden] { display: none; }
   legend { padding: 0 5px; font-weight: 600; }
   .check { display: flex; gap: 8px; margin: 10px 0; }
-  details { margin: 20px 0; border-top: 1px solid var(--line); padding-top: 16px; }
+  details { margin: 20px 0; border-top: 1px solid var(--rule-soft); padding-top: 16px; }
   summary { cursor: pointer; font-weight: 600; margin-bottom: 16px; }
-  [data-plan-form], .plan-result { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-soft); min-width: 0; }
-  .code-stage { display: grid; place-items: center; min-height: 280px; background: var(--bg-soft); border-radius: 10px; padding: 18px; }
+  [data-plan-form], .plan-result { border-top: 1px solid var(--ink); padding: 18px 0 0; min-width: 0; }
+  .code-stage { display: grid; place-items: center; min-height: 280px; border: 1px solid var(--ink); background: #fff; padding: 18px; }
   .code-stage :global(svg) { display: block; width: min(100%, 280px); height: auto; background: #fff; }
   .geometry { font-size: 14px; min-height: 1.5em; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  button:disabled { opacity: .45; cursor: default; }
-  [data-plan-error] { color: #9d2334; font-weight: 600; }
+    [data-plan-error] { color: var(--ink); font-weight: 700; font-weight: 600; }
   .verification { font-weight: 600; font-size: 14px; }
-  .payload { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow-y: auto; background: var(--bg-soft); color: var(--ink); padding: 12px; font-size: 13px; }
-  @media (max-width: 760px) { .planner-grid { grid-template-columns: 1fr; gap: 24px; } [data-plan-form], .plan-result { padding: 18px; } }
+  .payload { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow-y: auto; background: var(--tint); color: var(--ink); padding: 12px; font-size: 13px; }
+  @media (max-width: 760px) { .planner-grid { grid-template-columns: 1fr; gap: 24px; }  }
   @media (max-width: 420px) { .field-row { grid-template-columns: 1fr; gap: 0; } }
 </style>

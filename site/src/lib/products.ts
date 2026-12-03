@@ -18,15 +18,15 @@ export const PRODUCTS: Product[] = [
   {
     slug: "barcode-scanning",
     tag: "Barcode Scanning",
-    title: "Read any barcode, fast, on any device",
+    title: "Read a barcode with any camera.",
     lead: "26 symbologies with one API and a pre-built scanning UI. Decoding runs in a Web Worker on the web and on Apple Vision or ML Kit natively, and nothing leaves the device.",
     demo: "/demo/",
     docs: "/docs/barcode-scanning/",
     visual: "scanner",
     features: [
       { icon: "scan", title: "Pre-built UI", text: "Viewfinder, highlights, success toast, torch, zoom and camera switching in one element." },
-      { icon: "bolt", title: "Off the main thread", text: "Frames are decoded in a Web Worker with WebAssembly, so your UI stays at 60 fps." },
-      { icon: "layers", title: "Smart duplicate filter", text: "Report every frame, once per second, or once per session, with no custom debounce code." },
+      { icon: "bolt", title: "Off the main thread", text: "Frames are decoded in a Web Worker with WebAssembly, so decoding does not block your UI." },
+      { icon: "layers", title: "Duplicate filter", text: "Report every frame, once per second, or once per session, with no custom debounce code." },
       { icon: "grid", title: "Region of interest", text: "Decode only what's inside the viewfinder, which is faster and avoids stray reads." },
       { icon: "shield", title: "Private by default", text: "Camera frames never leave the device, and there is no telemetry." },
       { icon: "code", title: "Typed results", text: "The same Barcode object on every platform, with GS1 in human-readable form." },
@@ -47,7 +47,7 @@ export const PRODUCTS: Product[] = [
   {
     slug: "batch-scanning",
     tag: "Batch Scanning",
-    title: "Review several barcodes at once",
+    title: "Review several barcodes at once.",
     lead: "Track multiple barcodes in one camera frame, with a highlight on each decoded result. Review values in an accessible list, choose the codes you need and see how many decoded codes are in view.",
     demo: "/receiving/",
     docs: "/docs/batch-scanning/",
@@ -77,7 +77,7 @@ export const PRODUCTS: Product[] = [
   {
     slug: "id-scanning",
     tag: "ID Scanning",
-    title: "Verify age and identity from a driver license",
+    title: "Read a driver license and check the age.",
     lead: "Read the PDF417 barcode on the back of North American driver licenses and ID cards, and get names, dates, address and an age check, all on the device.",
     demo: "/demo/",
     docs: "/docs/id-scanning/",
@@ -85,7 +85,7 @@ export const PRODUCTS: Product[] = [
     features: [
       { icon: "id", title: "AAMVA versions 1–10", text: "Handles current and legacy name fields, US and Canadian date formats and ZIP+4." },
       { icon: "check", title: "Age checks built in", text: "age, isUnder21, isUnder18 and isExpired are computed for you, with an injectable clock for tests." },
-      { icon: "lock", title: "Never leaves the phone", text: "Parsing is pure code on the device, with no network calls and no image uploads." },
+      { icon: "lock", title: "Parsed on the device", text: "Parsing is pure code on the device, with no network calls and no image uploads." },
       { icon: "scan", title: "Tuned viewfinder", text: "A wide, line-style viewfinder fits the long PDF417 on the back of the card." },
       { icon: "layers", title: "Every raw field", text: "Jurisdiction-specific elements are kept in fields, for example fields.ZCA." },
       { icon: "box", title: "Same parser everywhere", text: "parseAAMVA in JS, Swift, Kotlin, Python and C#." },
@@ -106,7 +106,7 @@ export const PRODUCTS: Product[] = [
   {
     slug: "barcode-generator",
     tag: "Barcode Generator",
-    title: "Create print-ready barcodes anywhere",
+    title: "Draw a barcode anywhere.",
     lead: "Generate QR codes, Data Matrix, GS1-128, EAN/UPC and 20 more formats as crisp SVG or PNG, in the browser, in Node.js, from the command line, or over REST.",
     demo: "/demo/#generate",
     docs: "/docs/barcode-generation/",

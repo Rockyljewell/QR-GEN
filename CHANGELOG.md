@@ -54,3 +54,10 @@ First public version.
   fixes across platforms; monotonic clocks for duplicate filtering and tracking windows; stale
   native results rejected across pause and settings changes; GS1 field validation and separator
   fixes; preserved contact escapes, calendar components and multipart uploads.
+- **Website redesign:** one house style across the site (paper, ink and a single accent that marks
+  the scan line and a successful decode; self-hosted Archivo and IBM Plex Mono; no third-party
+  requests). The home page opens on the scanner itself: the camera when it is already allowed,
+  otherwise drawn sample codes that the SDK decodes in the browser, with the result typed out
+  beside it. The header menu is Demo, Docs and GitHub; every other page keeps its URL and is
+  linked from the footer. Demo sample codes can be decoded without a camera. Install commands
+  show the hosted tarball until `qrgen-sdk` is on the npm registry.

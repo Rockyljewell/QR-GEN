@@ -1,9 +1,9 @@
 ---
 import CodeTabs from "../../components/CodeTabs.astro";
-import Icon from "../../components/Icon.astro";
-import SdkHero from "../../components/SdkHero.astro";
+import Terminal from "../../components/Terminal.astro";
 import Base from "../../layouts/Base.astro";
 import { PLATFORMS } from "../../lib/platforms";
+import { AGENT_PROMPT, SKILLS_INSTALL } from "../../lib/prompt";
 import { url } from "../../lib/site";
 
 const groups = [
@@ -167,290 +167,244 @@ const matrix: [string, string[]][] = [
 const cols = ["Web", "iOS", "Android", "React Native", "Flutter", ".NET", "Python", "REST"];
 ---
 
-<Base title="SDK & Frameworks" description="QRGen SDKs for iOS, Android, JavaScript, React Native, Flutter, .NET, Capacitor, Cordova, Titanium, Linux and more, plus Agent Skills that get your coding agent to working code in minutes.">
-  <SdkHero as="h1" id="sdk" />
+<Base title="Platform packages" description="QRGen packages for the web, Node.js, iOS, Android, React Native, Flutter, .NET and Python, with guides for Capacitor, Cordova, Electron, Tauri, Titanium and Linux. One specification and one result format.">
+  <section class="page-head compact">
+    <div class="container">
+      <p class="kicker">Platform packages</p>
+      <h1>One specification, every platform.</h1>
+      <p class="lede">
+        QRGen has its own package on eight platforms and runs through the web SDK on the rest. The symbology ids, the options and the result object are the same everywhere.
+      </p>
+    </div>
+  </section>
 
   <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Platforms</span>
-        <h2>One SDK family, every platform</h2>
-        <p>Same symbology ids, options and result format, so logic and tests move between platforms with the code.</p>
-      </div>
-      {
-        groups.map((g) => (
-          <div class="pgroup">
-            <h3>{g.title}</h3>
-            <div class="pgrid">
-              {g.ids.map((id) => {
-                const p = byId.get(id)!;
-                return (
-                  <a class="pcard" href={url(`/docs/${p.doc}/`)}>
-                    <div class="ptop">
-                      <span class="picon">
-                        <Icon name={p.icon} size={22} />
-                      </span>
-                      <span class="pname">
-                        <strong>{p.label}</strong>
-                        <small>{p.language}</small>
-                      </span>
-                      <span class={`badge ${p.status}`}>{p.status === "guide" ? "guide" : p.status}</span>
-                    </div>
-                    <p>{p.summary}</p>
-                    <code>{p.install}</code>
-                  </a>
-                );
-              })}
+    <div class="container sec">
+      <h2 class="sec-label">Platforms</h2>
+      <div>
+        {
+          groups.map((g) => (
+            <div class="pgroup">
+              <h3>{g.title}</h3>
+              <div class="table-scroll" tabindex="0" role="region" aria-label={g.title}>
+                <table class="spec plat">
+                  <thead>
+                    <tr>
+                      <th scope="col">Platform</th>
+                      <th scope="col">Language</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">What you get</th>
+                      <th scope="col">Install</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.ids.map((id) => {
+                      const p = byId.get(id)!;
+                      return (
+                        <tr>
+                          <th scope="row">
+                            <a href={url(`/docs/${p.doc}/`)}>{p.label}</a>
+                          </th>
+                          <td>{p.language}</td>
+                          <td>
+                            <span class="badge">{p.status}</span>
+                          </td>
+                          <td>{p.summary}</td>
+                          <td class="install">
+                            <code>{p.install}</code>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
+          ))
+        }
+        <dl class="legend">
+          <div><dt>Stable</dt><dd>Tested in CI.</dd></div>
+          <div><dt>Beta</dt><dd>Logic is unit-tested. Device testing is in progress.</dd></div>
+          <div><dt>Guide</dt><dd>An integration guide that uses the web SDK or the embed bridge.</dd></div>
+          <div>
+            <dt>Registries</dt>
+            <dd>
+              Nothing is on npm, PyPI, pub.dev, NuGet or CocoaPods yet. The commands above install from this site, from GitHub or from JitPack. Each guide repeats the one for its
+              platform.
+            </dd>
           </div>
-        ))
-      }
-      <p class="status-note registry-note">
-        <Icon name="book" size={16} /> <span>Registry releases (npm, PyPI, pub.dev, NuGet, Maven) are on the way. Until then install the web SDK with <code>npm install https://rockyljewell.github.io/QR-GEN/downloads/qrgen-sdk.tgz</code>. Every guide shows the GitHub-based install for its platform.</span>
-      </p>
-      <p class="status-note">
-        <span class="badge">stable</span> tested in CI · <span class="badge beta">beta</span> logic unit-tested, device testing in progress ·
-        <span class="badge guide">guide</span> integration guide using the web SDK or embed bridge
-      </p>
-    </div>
-  </section>
-
-  <section class="section soft">
-    <div class="container qs-grid">
-      <div>
-        <span class="eyebrow">Quick start</span>
-        <h2>A working scanner in a few lines</h2>
-        <p class="muted-lead">Each snippet is a complete integration: camera permission prompt, viewfinder, feedback and a typed result.</p>
-        <ul class="checks">
-          <li><Icon name="check" size={18} /> Symbologies as simple ids: <code>qr</code>, <code>ean13</code>, <code>retail</code></li>
-          <li><Icon name="check" size={18} /> <code>single</code>, <code>continuous</code> and <code>batch</code> modes everywhere</li>
-          <li><Icon name="check" size={18} /> Duplicate filter, torch, zoom and camera switching built in</li>
-        </ul>
-        <a class="btn btn-dark" href={url("/docs/quick-start/")}>Full quick start</a>
+        </dl>
       </div>
-      <CodeTabs id="sdk-qs" tabs={quickstart} />
     </div>
   </section>
 
   <section class="section">
-    <div class="container result-grid">
-      <CodeTabs id="sdk-result" tabs={[{ label: "Barcode result", lang: "json", code: resultJson }]} />
+    <div class="container sec">
+      <p class="sec-label">Quick start</p>
       <div>
-        <span class="eyebrow">One result shape</span>
-        <h2>The same JSON on every platform</h2>
-        <p class="muted-lead">
-          A scan from Swift, Kotlin, Dart, TypeScript, Python or C# serializes to the same object, and GS1 data always comes back in human-readable
-          form. Send results to one backend and parse them with the same code.
-        </p>
-        <a class="link-arrow" href={url("/docs/concepts/")}>Core concepts <Icon name="arrowRight" size={16} /></a>
+        <h2>The same scanner in eight languages.</h2>
+        <p class="lede">Each listing is a complete integration: the camera prompt, a viewfinder, feedback and a typed result.</p>
+        <CodeTabs id="sdk-qs" tabs={quickstart} />
+        <p class="fine"><a href={url("/docs/quick-start/")}>The full quick start</a> covers the script tag, npm and React step by step.</p>
       </div>
     </div>
   </section>
 
-  <section class="section soft">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Feature matrix</span>
-        <h2>What's in each SDK</h2>
+  <section class="section">
+    <div class="container sec">
+      <p class="sec-label">Result</p>
+      <div>
+        <h2>One result object.</h2>
+        <p class="lede">
+          A scan from Swift, Kotlin, Dart, TypeScript, Python or C# serializes to the same object, and GS1 data comes back in human-readable form. One backend can take results
+          from every platform.
+        </p>
+        <CodeTabs id="sdk-result" tabs={[{ label: "Barcode result", lang: "json", code: resultJson }]} />
+        <p class="fine"><a href={url("/docs/concepts/")}>Core concepts</a> explains each field.</p>
       </div>
-      <div class="matrix-wrap" tabindex="0" role="region" aria-label="Platform feature matrix">
-        <table class="matrix">
-          <thead>
-            <tr>
-              <th scope="col">Feature</th>
-              {cols.map((c) => <th scope="col">{c}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {
-              matrix.map(([feature, values]) => (
-                <tr>
-                  <th scope="row">{feature}</th>
-                  {values.map((v) => (
-                    <td class={v === Y ? "yes" : v === "–" ? "no" : "part"}>{v === Y ? <Icon name="check" size={18} /> : v}</td>
-                  ))}
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container sec">
+      <p class="sec-label">Features</p>
+      <div>
+        <h2>What each package does.</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Platform feature matrix">
+          <table class="spec matrix">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                {cols.map((c) => <th scope="col">{c}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {
+                matrix.map(([feature, values]) => (
+                  <tr>
+                    <th scope="row">{feature}</th>
+                    {values.map((v) => (
+                      <td class={v === "–" ? "no" : undefined}>{v === Y ? "Yes" : v === "–" ? "No" : v}</td>
+                    ))}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">
+          iOS reads 20 symbologies through Apple Vision and generates QR, PDF417, Aztec and Code 128 natively; the rest go through the REST API. See{" "}
+          <a href={url("/docs/symbologies/")}>symbologies</a>.
+        </p>
       </div>
-      <p class="status-note">iOS reads 20 symbologies through Apple Vision and generates QR, PDF417, Aztec and Code 128 natively (everything else through the REST API). See <a href={url("/docs/symbologies/")}>Symbologies</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" id="agent-skills">
+    <div class="container sec">
+      <p class="sec-label">Coding agents</p>
+      <div>
+        <h2>Or hand the job to a coding agent.</h2>
+        <p class="lede">
+          The repository ships Agent Skills: instructions that describe the real API, the platform setup and a verification checklist to Claude Code, Cursor, Codex and other
+          agents. <a href={url("/agent-skills/")}>What is in them</a>.
+        </p>
+        <Terminal
+          id="sdk-terminal"
+          tabs={[
+            { label: "Install", text: SKILLS_INSTALL, kind: "shell" },
+            { label: "Agent prompt", text: AGENT_PROMPT, kind: "prompt" },
+          ]}
+        />
+      </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .pgroup {
-    margin-bottom: 40px;
+  h2.sec-label {
+    font-stretch: normal;
+  }
+  .section h2:not(.sec-label) {
+    max-width: 20ch;
+    margin-bottom: 0.55em;
+  }
+  .section .lede {
+    margin-bottom: 28px;
+  }
+  .pgroup + .pgroup {
+    margin-top: 44px;
   }
   .pgroup h3 {
-    font-size: 15px;
-    font-family: var(--font-sans);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 14px;
+    margin-bottom: 8px;
   }
-  .pgrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 14px;
+  .plat {
+    min-width: 760px;
+    table-layout: fixed;
   }
-  .pcard {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 20px;
-    border-radius: 16px;
-    border: 1px solid var(--line);
-    background: #fff;
-    text-decoration: none;
-    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  .plat th:nth-child(1) {
+    width: 15%;
   }
-  .pcard:hover {
-    border-color: #b9c4d2;
-    box-shadow: var(--shadow-soft);
-    transform: translateY(-2px);
+  .plat th:nth-child(2) {
+    width: 13%;
   }
-  .ptop {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  .plat th:nth-child(3) {
+    width: 9%;
   }
-  .picon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #e7f8fa, #eef0ff);
-    color: #1f7f8c;
+  .plat th:nth-child(4) {
+    width: 30%;
   }
-  .pname {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-  }
-  .pname small {
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .pcard p {
-    margin: 0;
-    font-size: 14.5px;
-    color: var(--muted);
-  }
-  .pcard code {
-    margin-top: auto;
-    display: block;
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .status-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    font-size: 13.5px;
-    color: var(--muted);
-  }
-  .registry-note {
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: #eefafb;
-    color: #1e4a51;
-    margin-bottom: 10px;
-  }
-  .status-note a {
-    color: var(--teal-700);
-  }
-  .qs-grid,
-  .result-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 48px;
-    align-items: center;
-  }
-  .result-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  }
-  .qs-grid h2,
-  .result-grid h2 {
-    font-size: clamp(28px, 3.6vw, 40px);
-  }
-  .muted-lead {
-    font-size: 18px;
-    color: var(--muted);
-  }
-  .checks {
-    list-style: none;
+  .plat .install code,
+  .matrix code {
     padding: 0;
-    margin: 18px 0 28px;
+    background: none;
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+  }
+  .legend {
+    margin: 36px 0 0;
+  }
+  .legend > div {
     display: grid;
-    gap: 10px;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule-soft);
   }
-  .checks li {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+  .legend > div:last-child {
+    border-bottom: 1px solid var(--rule-soft);
   }
-  .checks :global(svg) {
-    flex: none;
-    margin-top: 3px;
-    color: var(--teal-600);
+  .legend dt {
+    font: 500 0.72rem/1.9 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
-  @media (max-width: 1000px) {
-    .qs-grid,
-    .result-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .legend dd {
+    margin: 0;
+    max-width: 64ch;
+    font-size: 0.95rem;
   }
-  .matrix-wrap {
-    overflow-x: auto;
-    border-radius: 16px;
-    border: 1px solid var(--line);
-    background: #fff;
-    margin-bottom: 14px;
+  .fine {
+    max-width: 68ch;
+    margin: 16px 0 0;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .fine a {
+    color: var(--ink);
   }
   .matrix {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
     min-width: 860px;
+    font-size: 0.875rem;
   }
-  .matrix th,
-  .matrix td {
-    padding: 14px 12px;
-    border-bottom: 1px solid var(--line);
-    text-align: center;
-  }
-  .matrix thead th {
-    background: var(--bg-softer);
-    font-weight: 650;
-  }
-  .matrix th[scope="row"] {
-    text-align: left;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .matrix tr:last-child th,
-  .matrix tr:last-child td {
-    border-bottom: 0;
-  }
-  .matrix .yes {
-    color: var(--teal-600);
-  }
-  .matrix .no {
-    color: #b0b9c4;
-  }
-  .matrix .part {
-    font-size: 12.5px;
+  .matrix td.no {
     color: var(--muted);
+  }
+  @media (max-width: 560px) {
+    .legend > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
   }
 </style>

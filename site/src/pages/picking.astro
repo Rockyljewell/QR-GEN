@@ -3,11 +3,11 @@ import Base from "../layouts/Base.astro";
 ---
 
 <Base title="Find a target product" description="Find a product barcode among recent camera observations or decoded results from a still image.">
-  <section class="section-sm hero-bg dark">
+  <section class="page-head compact tool-head">
     <div class="container">
-      <span class="tag">Retail product finder</span>
-      <h1>Find the barcode you’re looking for</h1>
-      <p class="intro">Set one target, then look for a match among nearby barcodes. Use the camera or review a still image. Everything is processed on this device.</p>
+      <p class="kicker">Product finder</p>
+      <h1>Find the barcode you’re looking for.</h1>
+      <p class="lede">Set one target, then look for a match among nearby barcodes. Use the camera or review a still image. Everything is processed on this device.</p>
     </div>
   </section>
   <section class="section-sm">
@@ -20,7 +20,7 @@ import Base from "../layouts/Base.astro";
             <label class="field">Barcode value<textarea id="target-code" rows="3" maxlength="4096" required autocomplete="off" spellcheck="false" aria-describedby="target-help"></textarea></label>
             <p id="target-help" class="help">Retail barcodes match by product number, so a UPC-A also matches its 13-digit EAN. Anything else must match exactly, including spaces, case and leading zeros. Press Enter to set the target, or Shift+Enter for a line break.</p>
             <label class="field"><span>Product name <span class="optional">(optional)</span></span><input id="target-name" maxlength="120" autocomplete="off" /></label>
-            <div class="actions"><button class="btn btn-dark" type="submit">Set target</button><button id="clear-target" class="btn btn-light" type="button" disabled>Clear target</button></div>
+            <div class="actions"><button class="btn btn-dark" type="submit">Set target</button><button id="clear-target" class="btn" type="button" disabled>Clear target</button></div>
           </form>
           <p id="target-status" class="help" role="status">Set a target barcode to begin.</p>
           <div class="target-summary"><strong id="target-label"></strong><code id="target-value">No target set</code></div>
@@ -42,7 +42,7 @@ import Base from "../layouts/Base.astro";
             <p id="image-status" class="help" role="status"></p>
             <ul id="image-results" aria-label="Decoded results from the still image"></ul>
           </div>
-          <div class="actions"><button id="stop-picking" class="btn btn-light btn-sm" type="button" disabled>Stop</button><button id="reset-picking" class="btn btn-light btn-sm" type="button" disabled>Clear observations</button></div>
+          <div class="actions"><button id="stop-picking" class="btn btn-sm" type="button" disabled>Stop</button><button id="reset-picking" class="btn btn-sm" type="button" disabled>Clear observations</button></div>
           <p id="picking-status" role="status" aria-live="polite"></p>
         </section>
       </div>
@@ -59,34 +59,32 @@ import Base from "../layouts/Base.astro";
 </Base>
 <script>import "../scripts/picking";</script>
 <style>
-  h1 { font-size: clamp(32px, 5vw, 50px); margin: 20px 0 14px; max-width: 22em; }
-  .intro { max-width: 48em; font-size: 18px; }
-  h2 { margin: 0 0 18px; font-size: 21px; }
-  h3 { font-size: 18px; margin: 0 0 12px; }
+  h1 { max-width: 18ch; }
+  h2 { margin: 0 0 18px; font-size: 1.5rem; font-stretch: 70%; text-transform: none; }
+  h3 { font-size: 1.125rem; font-stretch: 80%; margin: 0 0 12px; text-transform: none; }
   .picking-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-  .panel { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-soft); min-width: 0; }
-  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; font-weight: 600; }
-  input, select, textarea { width: 100%; border: 1px solid #9ba7b4; border-radius: 8px; padding: 11px 12px; background: var(--white); color: var(--ink); font: inherit; font-weight: 400; min-width: 0; }
+  .panel { border-top: 1px solid var(--ink); padding: 18px 0 0; min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+  input, select, textarea { width: 100%; border: 1px solid var(--ink); border-radius: 0; padding: 10px 12px; background: var(--paper); letter-spacing: 0; text-transform: none; color: var(--ink); font: inherit; font-weight: 400; min-width: 0; }
   textarea { resize: vertical; }
   input[type="file"] { font-size: 13px; }
-  .gate { display: grid; place-items: center; min-height: 200px; padding: 24px; margin: 0; border: 1px dashed #c9d2de; border-radius: var(--radius); background: var(--bg-softer); color: var(--muted); text-align: center; font-size: 14px; }
-  .help, .optional { font-size: 13px; color: var(--muted); line-height: 1.6; font-weight: 400; }
+  .gate { display: grid; place-items: center; min-height: 200px; padding: 24px; margin: 0; border: 1px dashed var(--ink); background: none; color: var(--muted); text-align: center; font-size: 14px; }
+  .help, .optional { font: 400 0.82rem/1.55 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
   .actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
   /* Batch mode keeps its results list inside the element, so leave room for a usable camera view. */
-  qrgen-scanner { display: block; height: 520px; height: min(520px, 75svh); border-radius: var(--radius); overflow: hidden; }
-  .target-summary { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 8px; }
+  qrgen-scanner { display: block; height: 520px; height: min(520px, 75svh); overflow: hidden; }
+  .target-summary { border-top: 1px solid var(--rule-soft); padding-top: 16px; display: grid; gap: 8px; }
   #target-value { white-space: pre-wrap; overflow-wrap: anywhere; }
   #target-label { overflow-wrap: anywhere; }
   .observations { margin-top: 24px; }
   #match-list, #other-list, #image-results { list-style: none; padding: 0; display: grid; gap: 12px; }
-  #match-list :global(li), #other-list :global(li), #image-results :global(li) { border-bottom: 1px solid var(--line); padding-bottom: 12px; min-width: 0; display: grid; gap: 8px; }
+  #match-list :global(li), #other-list :global(li), #image-results :global(li) { border-bottom: 1px solid var(--rule-soft); padding-bottom: 12px; min-width: 0; display: grid; gap: 8px; }
   #match-list :global(code), #other-list :global(code), #image-results :global(code) { white-space: pre-wrap; overflow-wrap: anywhere; }
   #match-list :global(span), #other-list :global(span), #image-results :global(span) { color: var(--muted); font-size: 13px; }
   #match-list :global(button) { justify-self: start; }
   #picking-status { min-height: 1.6em; font-weight: 600; overflow-wrap: anywhere; }
-  #picking-status[data-error="true"] { color: #9d2334; }
-  button:disabled { opacity: .45; cursor: default; }
-  [hidden] { display: none; }
-  @media (max-width: 760px) { .picking-grid { grid-template-columns: 1fr; gap: 24px; } .panel { padding: 18px; } }
+  #picking-status[data-error="true"] { color: var(--ink); font-weight: 700; }
+    [hidden] { display: none; }
+  @media (max-width: 760px) { .picking-grid { grid-template-columns: 1fr; gap: 24px; }  }
   @media (max-width: 420px) { .actions { flex-direction: column; align-items: stretch; } }
 </style>

@@ -1,5 +1,4 @@
 ---
-import Icon from "../../components/Icon.astro";
 import Base from "../../layouts/Base.astro";
 import { barcodeSvg } from "../../lib/barcodes";
 import { url } from "../../lib/site";
@@ -19,21 +18,23 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
 ---
 
 <Base title="Live demo" description="Scan barcodes, QR codes and driver licenses with your camera, right in the browser. Try single, continuous, batch and ID scanning, scan images, and generate codes.">
-  <section class="demo-hero hero-bg dark">
+  <section class="page-head compact demo-head">
     <div class="container">
-      <span class="tag">Live demo</span>
-      <h1>Scan with your camera, right in the browser</h1>
-      <p>Everything runs on this device and nothing is uploaded. Pick a mode, allow camera access and point at any barcode. No camera? Scan an image or use the samples.</p>
-      <div class="demo-tabs" role="tablist" aria-label="Demo">
-        <a role="tab" href="#camera" data-panel="camera" aria-selected="true"><Icon name="camera" size={18} /> Camera</a>
-        <a role="tab" href="#image" data-panel="image" aria-selected="false"><Icon name="image" size={18} /> Scan an image</a>
-        <a role="tab" href="#generate" data-panel="generate" aria-selected="false"><Icon name="wand" size={18} /> Generate</a>
+      <p class="kicker">Live demo</p>
+      <h1>Scan something.</h1>
+      <p class="lede">
+        This is the <code>&lt;qrgen-scanner&gt;</code> element as it ships, running in your browser. Nothing is uploaded. No camera? Scan an image, or decode the sample codes.
+      </p>
+      <div class="demo-tabs tabs-row" role="tablist" aria-label="Demo">
+        <a role="tab" href="#camera" data-panel="camera" aria-selected="true">Camera</a>
+        <a role="tab" href="#image" data-panel="image" aria-selected="false">Scan an image</a>
+        <a role="tab" href="#generate" data-panel="generate" aria-selected="false">Generate</a>
       </div>
     </div>
   </section>
 
   <!-- Camera -->
-  <section class="demo-panel" id="camera" data-panel-id="camera" role="tabpanel">
+  <section class="demo-panel" id="camera" data-panel-id="camera" role="tabpanel" aria-label="Camera">
     <div class="container demo-grid">
       <div class="demo-left">
         <div class="modebar" role="radiogroup" aria-label="Scan mode">
@@ -42,12 +43,12 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
           <button type="button" role="radio" aria-checked="false" data-mode="batch"><strong>Batch</strong><span>Many codes at once</span></button>
           <button type="button" role="radio" aria-checked="false" data-mode="id"><strong>ID</strong><span>Driver licenses</span></button>
         </div>
-        <div class="device">
+        <div class="device brackets">
           <qrgen-scanner id="demo-scanner" autostart="false" mode="continuous" symbologies="all"></qrgen-scanner>
         </div>
         <div class="engine-line" data-engine-line>Engine idle · 26 symbologies enabled</div>
         <details class="settings" data-settings>
-          <summary><Icon name="settings" size={18} /> Scanner settings</summary>
+          <summary>Scanner settings</summary>
           <div class="settings-body">
             <fieldset>
               <legend>Symbologies</legend>
@@ -93,51 +94,55 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
         <div class="results-head">
           <h2>Results <span class="count" data-count>0</span></h2>
           <div class="results-actions">
-            <button type="button" class="btn btn-light btn-sm" data-action="copy-all" disabled><Icon name="copy" size={16} /> <span>Copy</span></button>
-            <button type="button" class="btn btn-light btn-sm" data-action="csv" disabled><Icon name="download" size={16} /> CSV</button>
-            <button type="button" class="btn btn-light btn-sm" data-action="clear" disabled><Icon name="trash" size={16} /> Clear</button>
+            <button type="button" class="btn btn-sm" data-action="copy-all" disabled><span>Copy</span></button>
+            <button type="button" class="btn btn-sm" data-action="csv" disabled>CSV</button>
+            <button type="button" class="btn btn-sm" data-action="clear" disabled>Clear</button>
           </div>
         </div>
         <ol class="result-list" data-results aria-live="polite"></ol>
         <div class="results-empty" data-empty>
-          <p><strong>Nothing scanned yet.</strong> Start the camera and point it at a code. On a laptop? Scan these from your screen with your phone, or open this page on your phone.</p>
+          <p><strong>Nothing scanned yet.</strong> Start the camera and point it at a code.</p>
+        </div>
+        <div class="samples">
+          <h3>Sample codes</h3>
+          <p>Scan these off the screen with your phone, or select one to decode it here without a camera.</p>
           <div class="sample-grid">
             {
               samples.map((s, i) => (
-                <figure>
-                  <div class="sample-code" set:html={sampleSvgs[i]} />
-                  <figcaption>{s.label}</figcaption>
-                </figure>
+                <button type="button" class="sample" data-decode-sample={i} aria-label={`Decode the ${s.label} sample`}>
+                  <span class="sample-code specimen" set:html={sampleSvgs[i]} />
+                  <span class="sample-label">{s.label}</span>
+                </button>
               ))
             }
           </div>
+          <p class="sample-status" data-sample-status role="status"></p>
         </div>
       </aside>
     </div>
   </section>
 
   <!-- Image -->
-  <section class="demo-panel" id="image" data-panel-id="image" role="tabpanel" hidden>
+  <section class="demo-panel" id="image" data-panel-id="image" role="tabpanel" aria-label="Scan an image" hidden>
     <div class="container image-grid">
       <div>
         <label class="dropzone" data-dropzone>
           <input type="file" accept="image/*" data-file hidden />
-          <Icon name="upload" size={28} />
           <strong>Drop an image, paste from the clipboard, or click to choose a file</strong>
           <span>PNG, JPEG, GIF, BMP or WebP. Processed locally.</span>
         </label>
         <div class="sample-buttons">
           <span>Or try a sample:</span>
-          <button type="button" class="btn btn-light btn-sm" data-sample="label">Product label</button>
-          <button type="button" class="btn btn-light btn-sm" data-sample="parcel">Parcel label</button>
-          <button type="button" class="btn btn-light btn-sm" data-sample="license">Driver license (sample)</button>
-          <button type="button" class="btn btn-light btn-sm" data-sample="many">12 codes at once</button>
+          <button type="button" class="btn btn-sm" data-sample="label">Product label</button>
+          <button type="button" class="btn btn-sm" data-sample="parcel">Parcel label</button>
+          <button type="button" class="btn btn-sm" data-sample="license">Driver license (sample)</button>
+          <button type="button" class="btn btn-sm" data-sample="many">12 codes at once</button>
         </div>
         <div class="image-stage" data-stage hidden>
           <canvas data-stage-canvas></canvas>
         </div>
       </div>
-      <aside class="results">
+      <aside class="results" aria-label="Image results">
         <div class="results-head">
           <h2>Found <span class="count" data-img-count>0</span></h2>
           <span class="muted" data-img-time></span>
@@ -149,7 +154,7 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
   </section>
 
   <!-- Generate -->
-  <section class="demo-panel" id="generate" data-panel-id="generate" role="tabpanel" hidden>
+  <section class="demo-panel" id="generate" data-panel-id="generate" role="tabpanel" aria-label="Generate" hidden>
     <div class="container gen-grid">
       <form class="gen-form" data-gen-form onsubmit="return false">
         <p><a href={url("/plan/")}>Making a printed QR code? Start with your link, text or Wi-Fi and print size.</a></p>
@@ -180,7 +185,7 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
         <div class="field-row">
           <label class="field color">
             <span>Foreground</span>
-            <input type="color" name="foreground" value="#0e1726" />
+            <input type="color" name="foreground" value="#101110" />
           </label>
           <label class="field color">
             <span>Background</span>
@@ -199,36 +204,36 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
         <div class="preview-box" data-gen-preview></div>
         <div class="gen-meta" data-gen-meta></div>
         <div class="gen-actions">
-          <button type="button" class="btn btn-dark btn-sm" data-gen="svg"><Icon name="download" size={16} /> SVG</button>
-          <button type="button" class="btn btn-dark btn-sm" data-gen="png"><Icon name="download" size={16} /> PNG</button>
-          <button type="button" class="btn btn-light btn-sm" data-gen="copy-svg"><Icon name="copy" size={16} /> <span>Copy SVG</span></button>
-          <button type="button" class="btn btn-light btn-sm" data-gen="test"><Icon name="scan" size={16} /> Scan it back</button>
+          <button type="button" class="btn btn-dark btn-sm" data-gen="svg">Download SVG</button>
+          <button type="button" class="btn btn-dark btn-sm" data-gen="png">Download PNG</button>
+          <button type="button" class="btn btn-sm" data-gen="copy-svg"><span>Copy SVG</span></button>
+          <button type="button" class="btn btn-sm" data-gen="test">Scan it back</button>
         </div>
         <div class="gen-code">
-          <div class="gen-code-tabs" role="tablist">
-            <button type="button" aria-selected="true" data-snippet="js">JavaScript</button>
-            <button type="button" aria-selected="false" data-snippet="html">HTML</button>
-            <button type="button" aria-selected="false" data-snippet="cli">CLI</button>
-            <button type="button" aria-selected="false" data-snippet="rest">REST</button>
+          <div class="gen-code-tabs tabs-row" role="tablist" aria-label="Code for this barcode">
+            <button type="button" role="tab" aria-selected="true" data-snippet="js">JavaScript</button>
+            <button type="button" role="tab" aria-selected="false" data-snippet="html">HTML</button>
+            <button type="button" role="tab" aria-selected="false" data-snippet="cli">CLI</button>
+            <button type="button" role="tab" aria-selected="false" data-snippet="rest">REST</button>
           </div>
           <div class="code-wrap">
-            <pre data-gen-snippet id="gen-snippet"></pre>
-            <button type="button" class="copy-btn" data-copy-target="#gen-snippet" aria-label="Copy code"><Icon name="copy" size={14} /><span>Copy</span></button>
+            <pre class="code" data-gen-snippet id="gen-snippet" tabindex="0"></pre>
+            <button type="button" class="copy-btn" data-copy-target="#gen-snippet" aria-label="Copy code"><span>Copy</span></button>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section-sm soft">
+  <section class="section-sm">
     <div class="container next-steps">
       <div>
-        <h2>Like what you see?</h2>
-        <p>Add the same scanner to your app in a few lines, or let your coding agent do it.</p>
+        <h2>Put it in your app.</h2>
+        <p>The scanner above is one HTML element. The quick start gets it running in a page of your own.</p>
       </div>
-      <div class="hero-ctas">
-        <a class="btn btn-dark" href={url("/docs/quick-start/")}>Quick start</a>
-        <a class="btn btn-light" href={url("/agent-skills/")}>Agent Skills</a>
+      <div class="actions-row">
+        <a class="btn btn-primary" href={url("/docs/quick-start/")}>Quick start</a>
+        <a class="btn" href={url("/docs/web-components/")}>Element reference</a>
       </div>
     </div>
   </section>
@@ -239,67 +244,39 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
 </script>
 
 <style>
-  .demo-hero {
-    padding: 64px 0 0;
+  .demo-head {
+    padding-bottom: 0;
   }
-  .demo-hero h1 {
-    margin: 26px 0 14px;
-    font-size: clamp(34px, 4.6vw, 54px);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: #fff;
-    max-width: 18em;
-  }
-  .demo-hero p {
-    font-size: 18px;
-    max-width: 46em;
+  .demo-head .lede {
+    margin-bottom: 28px;
   }
   .demo-tabs {
-    display: flex;
-    gap: 4px;
-    margin-top: 36px;
-    overflow-x: auto;
+    border-top: 1px solid var(--ink);
+    gap: 28px;
   }
   .demo-tabs a {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 14px 20px;
-    border-radius: 12px 12px 0 0;
-    color: #cfd8e3;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .demo-tabs a:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.05);
-  }
-  .demo-tabs a[aria-selected="true"] {
-    background: #fff;
-    color: var(--ink);
+    min-height: 48px;
   }
   .demo-panel {
-    padding: 36px 0 72px;
+    padding: 28px 0 72px;
+    border-top: 1px solid var(--ink);
+    margin-top: -1px;
   }
-  .demo-panel[hidden] {
-    display: none;
-  }
-  .demo-grid {
+  .demo-grid,
+  .image-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 32px;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 40px;
     align-items: start;
   }
   .modebar {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px;
-    border-radius: 14px;
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
-    margin-bottom: 14px;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 20px;
   }
   .modebar button {
     display: flex;
@@ -307,65 +284,59 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     align-items: flex-start;
     gap: 2px;
     padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid transparent;
+    border: 0;
+    border-left: 1px solid var(--rule-soft);
     background: none;
-    cursor: pointer;
     text-align: left;
-    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .modebar button:first-child {
+    border-left: 0;
+    padding-left: 0;
   }
   .modebar button strong {
-    font-size: 15px;
+    font: 500 0.78rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .modebar button span {
-    font-size: 12.5px;
+    font-size: 0.82rem;
+    line-height: 1.3;
     color: var(--muted);
   }
-  .modebar button[aria-checked="true"] {
-    background: #fff;
-    border-color: var(--line);
-    box-shadow: var(--shadow-soft);
+  .modebar button[aria-checked="true"] strong {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+  .modebar button[aria-checked="true"] span {
     color: var(--ink);
   }
-  .modebar button[aria-checked="true"] strong {
-    color: #147482;
-  }
   .device {
-    border-radius: 24px;
-    padding: 8px;
-    background: linear-gradient(145deg, #1f252e, #0b0e13);
-    box-shadow: 0 30px 60px rgba(10, 20, 35, 0.22);
+    --b: 24px;
+    padding: 12px;
   }
   .device qrgen-scanner {
     height: min(68vh, 560px);
-    --qrgen-radius: 18px;
   }
   .engine-line {
-    margin: 10px 4px 0;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+    margin: 10px 0 0;
+    font: 400 0.75rem/1.5 var(--font-mono);
     color: var(--muted);
   }
   .settings {
-    margin-top: 18px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: #fff;
+    margin-top: 20px;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
   }
   .settings summary {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 18px;
-    font-weight: 650;
-    cursor: pointer;
-    list-style: none;
-  }
-  .settings summary::-webkit-details-marker {
-    display: none;
+    padding: 12px 0;
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .settings-body {
-    padding: 0 18px 18px;
+    padding: 4px 0 18px;
   }
   .settings fieldset {
     border: 0;
@@ -373,12 +344,12 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     margin: 0 0 16px;
   }
   .settings legend {
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
+    padding: 0;
     margin-bottom: 10px;
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
   .sym-presets {
     display: flex;
@@ -387,73 +358,63 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     margin-bottom: 12px;
   }
   .sym-presets button {
-    height: 30px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--bg-softer);
-    font-size: 13px;
-    font-weight: 600;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--ink);
+    background: none;
+    font: 500 0.7rem/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     cursor: pointer;
   }
   .sym-presets button:hover {
-    border-color: #b9c4d2;
+    background: var(--ink);
+    color: var(--paper);
   }
   .sym-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 6px 12px;
-    font-size: 14px;
+    font-size: 0.9rem;
   }
-  .sym-grid label,
-  .adaptive-setting { margin-top: 14px; }
-  .adaptive-setting label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-  .adaptive-setting p { margin: 4px 0 0 26px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .sym-grid :global(label),
   .settings-row label,
-  .checks-row label {
+  .checks-row label,
+  .adaptive-setting label {
     display: flex;
     align-items: center;
     gap: 8px;
     cursor: pointer;
+  }
+  .adaptive-setting {
+    margin-top: 14px;
+    font-size: 0.9rem;
+  }
+  .adaptive-setting p {
+    margin: 4px 0 0 24px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--muted);
   }
   .settings-row {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 22px;
     align-items: center;
-    font-size: 14px;
+    font-size: 0.9rem;
   }
   .settings-row select {
     margin-left: 6px;
   }
-  select,
-  input[type="number"],
-  textarea {
-    font: inherit;
-    font-size: 14.5px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid #cfd7e2;
-    background: #fff;
-    color: var(--ink);
-  }
-  input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--teal-600);
-  }
 
   .results {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: #fff;
-    padding: 18px;
-    min-height: 420px;
     position: sticky;
     top: calc(var(--header-h) + 20px);
-    max-height: calc(100vh - var(--header-h) - 40px);
     display: flex;
     flex-direction: column;
+    min-height: 420px;
+    max-height: calc(100vh - var(--header-h) - 40px);
+    border-top: 1px solid var(--ink);
   }
   .results-head {
     display: flex;
@@ -461,138 +422,160 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     gap: 10px;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ink);
   }
   .results-head h2 {
-    font-size: 20px;
-    margin: 0;
     display: flex;
-    align-items: center;
-    gap: 8px;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-size: 1.75rem;
   }
   .results-head .count {
-    display: inline-grid;
-    place-items: center;
-    min-width: 26px;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: var(--bg-soft);
-    font-size: 13px;
-    font-family: var(--font-sans);
+    font: 500 0.78rem/1 var(--font-mono);
+    color: var(--muted);
   }
   .results-actions {
     display: flex;
     gap: 6px;
   }
   .results-actions .btn {
-    height: 34px;
+    min-height: 32px;
     padding: 0 10px;
-    font-size: 13.5px;
-  }
-  .results-actions .btn:disabled {
-    opacity: 0.45;
-    cursor: default;
   }
   .result-list {
-    list-style: none;
+    flex: 0 1 auto;
+    min-height: 0;
     margin: 0;
     padding: 0;
     overflow-y: auto;
-    flex: 1;
+    list-style: none;
   }
   .results-empty {
-    padding: 14px 2px 4px;
-    color: var(--muted);
-    font-size: 14.5px;
+    padding: 14px 0 0;
+    font-size: 0.95rem;
   }
-  .results-empty[hidden] {
-    display: none;
+  .results-empty p {
+    margin: 0;
+  }
+  .samples {
+    flex: none;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ink);
+  }
+  .samples h3 {
+    margin: 0 0 4px;
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+  .samples p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--muted);
   }
   .sample-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 14px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
   }
-  .sample-grid figure {
-    margin: 0;
+  .sample {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
   }
   .sample-code {
-    width: 100%;
-    aspect-ratio: 1;
     display: grid;
     place-items: center;
-    padding: 10px;
-    border-radius: 10px;
-    border: 1px solid var(--line);
-    background: #fff;
-  }
-  .sample-code :global(svg) {
     width: 100%;
-    height: 100%;
+    aspect-ratio: 1;
+    padding: 6px;
+    border: 1px solid var(--rule-soft);
   }
-  .sample-grid figcaption {
-    font-size: 12px;
-    text-align: center;
+  .sample:hover .sample-code,
+  .sample:focus-visible .sample-code {
+    border-color: var(--ink);
+  }
+  .sample:global(.is-hit) .sample-code {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .sample-label {
+    font: 400 0.66rem/1.3 var(--font-mono);
+    color: var(--muted);
+  }
+  .sample-status {
+    min-height: 1.4em;
+    margin-top: 8px !important;
+    font: 400 0.75rem/1.4 var(--font-mono);
   }
   @media (max-width: 1000px) {
-    .demo-grid {
+    .demo-grid,
+    .image-grid {
       grid-template-columns: minmax(0, 1fr);
     }
     .results {
       position: static;
       max-height: none;
+      min-height: 0;
+    }
+    .result-list {
+      max-height: 60vh;
     }
   }
   @media (max-width: 560px) {
     .modebar {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .modebar button:nth-child(3) {
+      border-left: 0;
+      padding-left: 0;
+    }
+    .modebar button:nth-child(n + 3) {
+      border-top: 1px solid var(--rule-soft);
+    }
     .device qrgen-scanner {
-      height: 70vh;
+      height: 62vh;
     }
     .sample-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   /* Image */
-  .image-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 32px;
-    align-items: start;
-  }
   .dropzone {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     min-height: 220px;
     padding: 28px;
-    border: 2px dashed #c9d3df;
-    border-radius: 18px;
-    background: var(--bg-softer);
+    border: 1px dashed var(--ink);
     text-align: center;
     cursor: pointer;
-    color: var(--muted);
-    transition: border-color 0.15s, background 0.15s;
   }
   .dropzone strong {
-    color: var(--ink);
-    font-size: 16px;
+    font-size: 1.0625rem;
   }
-  .dropzone.over,
+  .dropzone span {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .dropzone:global(.over),
   .dropzone:hover {
-    border-color: var(--teal-500);
-    background: #f0fbfc;
+    border-style: solid;
+  }
+  .dropzone:focus-within {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
   .sample-buttons {
     display: flex;
@@ -600,93 +583,61 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     align-items: center;
     gap: 8px;
     margin: 16px 0;
-    font-size: 14px;
+    font-size: 0.9rem;
     color: var(--muted);
   }
   .image-stage {
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background: repeating-conic-gradient(#f3f5f8 0% 25%, #fff 0% 50%) 50% / 20px 20px;
-  }
-  .image-stage[hidden] {
-    display: none;
+    border: 1px solid var(--ink);
+    background: #fff;
   }
   .image-stage canvas {
     display: block;
     width: 100%;
     height: auto;
   }
-  @media (max-width: 1000px) {
-    .image-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
 
   /* Generate */
   .gen-grid {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 32px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px;
     align-items: start;
   }
   .gen-form {
     display: grid;
     gap: 16px;
-    padding: 24px;
-    border-radius: 18px;
-    border: 1px solid var(--line);
-    background: #fff;
   }
-  .field {
-    display: grid;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .field textarea {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
-    resize: vertical;
-  }
-  .field-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
+  .gen-form > p {
+    margin: 0;
+    font-size: 0.95rem;
   }
   .field.color input {
     width: 100%;
     height: 40px;
     padding: 2px;
-    border-radius: 8px;
-    border: 1px solid #cfd7e2;
-    background: #fff;
+    border: 1px solid var(--ink);
+    background: var(--paper);
   }
   .checks-row {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 20px;
-    font-size: 14px;
+    font-size: 0.9rem;
   }
   .gen-error {
     margin: 0;
     padding: 10px 12px;
-    border-radius: 10px;
-    background: #fff1f0;
-    color: #a3261e;
-    font-size: 14px;
-  }
-  .gen-error[hidden] {
-    display: none;
+    border: 1px solid var(--ink);
+    border-left-width: 4px;
+    font-size: 0.9rem;
   }
   .preview-box {
     display: grid;
     place-items: center;
     min-height: 340px;
     padding: 28px;
-    border-radius: 18px;
-    border: 1px solid var(--line);
-    background: repeating-conic-gradient(#f3f5f8 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+    border: 1px solid var(--ink);
+    background: #fff;
   }
   .preview-box :global(svg) {
     max-width: 100%;
@@ -695,48 +646,26 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     image-rendering: pixelated;
   }
   .gen-meta {
-    margin: 10px 4px 0;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+    margin: 10px 0 0;
+    min-height: 1.5em;
+    font: 400 0.75rem/1.5 var(--font-mono);
     color: var(--muted);
   }
   .gen-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 16px 0;
+    margin: 16px 0 24px;
   }
   .gen-code-tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 8px;
-  }
-  .gen-code-tabs button {
-    height: 30px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    background: none;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .gen-code-tabs button[aria-selected="true"] {
-    background: var(--bg-soft);
-    border-color: var(--line);
-    color: var(--ink);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule-soft);
   }
   .gen-code pre {
     margin: 0;
-    padding: 16px 18px;
-    border-radius: 12px;
-    background: #22272e;
-    color: #cdd9e5;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.6;
-    overflow-x: auto;
+    padding: 16px 0;
+    border: 0;
+    background: none !important;
     white-space: pre;
   }
   @media (max-width: 1000px) {
@@ -748,35 +677,31 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     display: flex;
     flex-wrap: wrap;
     gap: 24px;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
   }
   .next-steps h2 {
-    font-size: 30px;
-    margin-bottom: 6px;
+    margin-bottom: 0.3em;
   }
   .next-steps p {
     margin: 0;
-    color: var(--muted);
-  }
-  .hero-ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    max-width: 52ch;
   }
 </style>
 
 <style is:global>
-  /* Result cards are created by the demo script. */
+  /* Result rows are created by the demo script. */
   .result-item {
-    padding: 14px 4px;
-    border-bottom: 1px solid var(--line);
-    animation: result-in 0.25s ease;
+    padding: 14px 0 14px 12px;
+    border-bottom: 1px solid var(--rule-soft);
+    /* A just-decoded row carries the accent for a moment. */
+    box-shadow: inset 2px 0 0 transparent;
+    animation: decoded 2.4s ease-out;
   }
-  @keyframes result-in {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
+  @keyframes decoded {
+    0%,
+    60% {
+      box-shadow: inset 2px 0 0 var(--accent);
     }
   }
   .result-item .r-top {
@@ -784,38 +709,32 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
-    font-size: 12.5px;
+    font: 400 0.72rem/1.4 var(--font-mono);
     color: var(--muted);
   }
   .result-item .r-sym {
-    font-weight: 700;
-    font-size: 11.5px;
-    letter-spacing: 0.03em;
-    color: #147482;
-    background: #e6f7f9;
-    border: 1px solid #c9eef2;
-    padding: 2px 7px;
-    border-radius: 6px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
   }
   .result-item .r-time {
     margin-left: auto;
   }
   .result-item .r-data {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
-    color: var(--ink);
+    margin: 0;
+    font: 400 0.86rem/1.5 var(--font-mono);
     word-break: break-all;
     white-space: pre-wrap;
-    margin: 0;
   }
   .result-item .r-parsed {
     margin-top: 8px;
-    font-size: 13.5px;
+    font-size: 0.9rem;
   }
   .result-item .r-parsed dl {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 4px 12px;
+    gap: 4px 14px;
     margin: 0;
   }
   .result-item .r-parsed dt {
@@ -823,42 +742,45 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
   }
   .result-item .r-parsed dd {
     margin: 0;
-    color: var(--ink);
     word-break: break-word;
   }
   .result-item .r-kind {
     display: inline-block;
     margin-bottom: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #5443b8;
+    font: 500 0.7rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .result-item .r-actions {
     display: flex;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: 10px;
   }
   .result-item .r-actions a,
   .result-item .r-actions button {
     display: inline-flex;
     align-items: center;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 7px;
-    border: 1px solid var(--line);
-    background: #fff;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--ink);
+    min-height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--ink);
+    background: none;
+    font: 500 0.68rem/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     text-decoration: none;
+    color: var(--ink);
     cursor: pointer;
+  }
+  .result-item .r-actions a:hover,
+  .result-item .r-actions button:hover {
+    background: var(--ink);
+    color: var(--paper);
   }
   .result-item .r-raw {
     margin-top: 8px;
-    font-size: 13px;
+    font-size: 0.82rem;
   }
   .result-item .r-raw summary {
-    cursor: pointer;
     color: var(--muted);
   }
   .result-item .r-raw pre {
@@ -868,30 +790,21 @@ const sampleSvgs = await Promise.all(samples.map((s) => barcodeSvg(s.data, { sym
   }
   .id-card {
     margin-top: 8px;
-    padding: 14px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #eef7ff, #f6f0ff);
-    border: 1px solid #dfe6f5;
+    padding: 12px 14px;
+    border: 1px solid var(--ink);
   }
   .id-card .id-name {
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--ink);
+    font-family: var(--font-display);
+    font-stretch: 70%;
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1;
+    text-transform: uppercase;
   }
   .id-card .id-badges {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 8px 0;
-  }
-  .id-card .ok {
-    background: #e7f7ee;
-    color: #146c3c;
-    border-color: #c4ebd4;
-  }
-  .id-card .warn {
-    background: #fff1f0;
-    color: #a3261e;
-    border-color: #ffd5d1;
+    margin: 10px 0;
   }
 </style>

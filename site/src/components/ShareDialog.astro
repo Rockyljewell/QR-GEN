@@ -35,14 +35,14 @@ const external = (href: string) => (href.startsWith("http") ? { target: "_blank"
           <Icon name="link" size={16} /> <span>Copy link</span>
         </button>
       </div>
-      <button type="button" class="btn btn-outline btn-sm share-native" data-share-native hidden>
+      <button type="button" class="btn btn-sm share-native" data-share-native hidden>
         <Icon name="share" size={16} /> Share with an app on this device
       </button>
       <ul class="share-grid" aria-label="Share to">
         {
           targets.map((t) => (
             <li>
-              <a class="share-target" href={t.href} data-share-target={t.id} style={`--brand:${t.color}`} {...external(t.href)}>
+              <a class="share-target" href={t.href} data-share-target={t.id} {...external(t.href)}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                   <path d={t.path} />
                 </svg>

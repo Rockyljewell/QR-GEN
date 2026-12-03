@@ -1,6 +1,4 @@
 ---
-import FrameworkChips from "../../components/FrameworkChips.astro";
-import Icon from "../../components/Icon.astro";
 import Base from "../../layouts/Base.astro";
 import { getDocs, groupDocs } from "../../lib/docs";
 import { PLATFORMS } from "../../lib/platforms";
@@ -11,38 +9,33 @@ const groups = groupDocs(docs);
 const ids = new Set(docs.map((d) => d.id));
 const platforms = PLATFORMS.filter((p) => ids.has(p.doc));
 const featured = [
-  { icon: "bolt", title: "Quick start", text: "Scan your first code in five minutes with a script tag, npm or React.", href: "/docs/quick-start/" },
-  { icon: "bot", title: "Agent Skills", text: "Let Claude Code, Cursor or Codex integrate QRGen for you.", href: "/agent-skills/" },
-  { icon: "code", title: "API reference", text: "Every export of qrgen-sdk, with types.", href: "/docs/api/" },
-  { icon: "qr", title: "Symbologies", text: "What each platform can read and write.", href: "/docs/symbologies/" },
+  { title: "Quick start", text: "A working scanner on a web page with a script tag, npm or React.", href: "/docs/quick-start/" },
+  { title: "API reference", text: "Every export of qrgen-sdk, with types.", href: "/docs/api/" },
+  { title: "Symbologies", text: "What each platform can read and write.", href: "/docs/symbologies/" },
+  { title: "Agent Skills", text: "Instructions that teach a coding agent this API.", href: "/agent-skills/" },
 ];
 ---
 
 <Base title="Documentation" description="Developer documentation for QRGen: quick start, guides for web, iOS, Android, React Native, Flutter, .NET, Node.js and Python, API reference and troubleshooting.">
-  <section class="docs-hero hero-bg dark">
+  <section class="page-head compact">
     <div class="container">
-      <span class="tag">Developers</span>
-      <h1>QRGen documentation</h1>
-      <p>Guides, API references and examples for adding barcode, QR and ID scanning to any app.</p>
+      <p class="kicker">Documentation</p>
+      <h1>The docs.</h1>
+      <p class="lede">Guides for each platform, the API reference and the things that go wrong with cameras.</p>
       <button type="button" class="search-trigger" data-search-open>
-        <Icon name="search" size={20} />
-        <span>Search the docs…</span>
+        <span>Search the docs</span>
         <kbd>Ctrl K</kbd>
       </button>
-      <div class="hero-chips"><FrameworkChips /></div>
     </div>
   </section>
 
   <section class="section-sm">
     <div class="container">
-      <h2 class="sr-only">Start here</h2>
-      <div class="grid grid-4">
+      <h2 class="label">Start here</h2>
+      <div class="grid grid-4 start">
         {
           featured.map((f) => (
             <a class="card" href={url(f.href)}>
-              <span class="icon-tile">
-                <Icon name={f.icon} size={22} />
-              </span>
               <h3>{f.title}</h3>
               <p>{f.text}</p>
             </a>
@@ -52,171 +45,151 @@ const featured = [
     </div>
   </section>
 
-  <section class="section-sm soft">
-    <div class="container">
-      <div class="section-head">
-        <h2>Pick your platform</h2>
-        <p>Same symbology ids, options and result format everywhere.</p>
-      </div>
-      <div class="plat-grid">
+  <section class="section-sm">
+    <div class="container sec">
+      <h2 class="sec-label">By platform</h2>
+      <ul class="plat-grid">
         {
           platforms.map((p) => (
-            <a class="plat" href={url(`/docs/${p.doc}/`)}>
-              <Icon name={p.icon} size={24} />
-              <span>
+            <li>
+              <a class="plat" href={url(`/docs/${p.doc}/`)}>
                 <strong>{p.label}</strong>
                 <small>{p.language}</small>
-              </span>
-              {p.status !== "stable" && <span class={`badge ${p.status}`}>{p.status === "guide" ? "guide" : p.status}</span>}
-            </a>
+                {p.status !== "stable" && <span class="badge">{p.status}</span>}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section-sm">
+    <div class="container sec">
+      <h2 class="sec-label">Every page</h2>
+      <div class="all-docs">
+        {
+          groups.map((g) => (
+            <div>
+              <h3>{g.group}</h3>
+              <ul>
+                {g.items.map((d) => (
+                  <li>
+                    <a href={url(`/docs/${d.id}/`)}>
+                      <strong>{d.data.title}</strong>
+                      <span>{d.data.description}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))
         }
       </div>
     </div>
   </section>
-
-  <section class="section-sm">
-    <div class="container all-docs">
-      {
-        groups.map((g) => (
-          <div>
-            <h2>{g.group}</h2>
-            <ul>
-              {g.items.map((d) => (
-                <li>
-                  <a href={url(`/docs/${d.id}/`)}>
-                    <strong>{d.data.title}</strong>
-                    <span>{d.data.description}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </div>
-  </section>
 </Base>
 
 <style>
-  .docs-hero {
-    padding: 72px 0 64px;
-  }
-  .docs-hero h1 {
-    margin: 26px 0 12px;
-    font-size: clamp(36px, 5vw, 56px);
-    font-weight: 800;
-    color: #fff;
-  }
-  .docs-hero p {
-    font-size: 19px;
-    max-width: 40em;
-  }
   .search-trigger {
     display: flex;
     align-items: center;
     gap: 12px;
     width: min(560px, 100%);
-    height: 54px;
-    margin: 28px 0 32px;
-    padding: 0 16px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.06);
-    color: #cfd8e3;
-    font-size: 16px;
-    cursor: pointer;
+    min-height: 52px;
+    margin-top: 28px;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    background: none;
+    font-size: 1.0625rem;
     text-align: left;
+    color: var(--muted);
+    cursor: pointer;
   }
   .search-trigger:hover {
-    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: inset 0 0 0 1px var(--ink);
   }
   .search-trigger span {
     flex: 1;
   }
   .search-trigger kbd {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    padding: 2px 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 3px 6px;
+    border: 1px solid var(--ink);
+    font-size: 0.7rem;
+    color: var(--ink);
+  }
+  h2.label {
+    display: block;
+    margin: 0 0 20px;
+    color: var(--ink);
+  }
+  h2.sec-label {
+    font-stretch: normal;
+  }
+  .start .card {
+    padding-bottom: 8px;
   }
   .plat-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 0 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .plat {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-    border-radius: 14px;
-    background: #fff;
-    border: 1px solid var(--line);
+    align-items: baseline;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule-soft);
     text-decoration: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .plat:hover {
-    border-color: #b9c4d2;
-    box-shadow: var(--shadow-soft);
+  .plat strong {
+    font-weight: 600;
   }
-  .plat > :global(svg) {
-    color: #1f7f8c;
-    flex: none;
-  }
-  .plat span:first-of-type {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+  .plat:hover strong {
+    text-decoration: underline;
   }
   .plat small {
-    color: var(--muted);
-    font-size: 13px;
+    flex: 1;
+    font: 400 0.72rem/1.4 var(--font-mono);
   }
   .all-docs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 40px;
   }
-  .all-docs h2 {
-    font-size: 20px;
+  .all-docs h3 {
+    margin: 0;
     padding-bottom: 10px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--ink);
   }
   .all-docs ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 4px;
   }
   .all-docs a {
     display: block;
-    padding: 8px 10px;
-    margin: 0 -10px;
-    border-radius: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule-soft);
     text-decoration: none;
-  }
-  .all-docs a:hover {
-    background: var(--bg-soft);
   }
   .all-docs strong {
     display: block;
-    font-size: 15.5px;
+    font-weight: 600;
+  }
+  .all-docs a:hover strong {
+    text-decoration: underline;
   }
   .all-docs span {
     display: block;
-    font-size: 13.5px;
-    color: var(--muted);
+    font-size: 0.875rem;
     line-height: 1.45;
+    color: var(--muted);
   }
-  @media (max-width: 1000px) {
-    .all-docs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 640px) {
+  @media (max-width: 720px) {
     .all-docs {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -1,7 +1,6 @@
 ---
 import { parseAAMVA } from "qrgen-sdk/parsers";
 import CodeTabs from "../../components/CodeTabs.astro";
-import Icon from "../../components/Icon.astro";
 import Base from "../../layouts/Base.astro";
 import { barcodeSvg } from "../../lib/barcodes";
 import { PRODUCTS, type Product } from "../../lib/products";
@@ -36,74 +35,83 @@ const license = parseAAMVA(AAMVA_SAMPLE, { now: new Date("2026-06-01") })!;
 ---
 
 <Base title={p.tag} description={p.lead}>
-  <section class="p-hero hero-bg dark">
+  <section class="page-head compact p-head">
     <div class="container p-grid">
       <div>
-        <span class="tag">{p.tag}</span>
+        <p class="kicker">{p.tag}</p>
         <h1>{p.title}</h1>
-        <p class="lead">{p.lead}</p>
-        <div class="ctas">
+        <p class="lede">{p.lead}</p>
+        <div class="actions-row">
           <a class="btn btn-primary" href={url(p.demo)}>Try it in the demo</a>
-          <a class="btn btn-outline" href={url(p.docs)}>Read the docs</a>
+          <a class="btn" href={url(p.docs)}>Read the docs</a>
         </div>
       </div>
       <div class="visual">
         {
           p.visual === "scanner" && (
-            <div class="device">
-              <qrgen-scanner autostart="false" mode="continuous" symbologies="all" />
-            </div>
+            <figure>
+              <figcaption class="fig-cap">Fig. 1 · The pre-built scanner element</figcaption>
+              <div class="device brackets">
+                <qrgen-scanner autostart="false" mode="continuous" symbologies="all" />
+              </div>
+            </figure>
           )
         }
         {
           p.visual === "batch" && (
-            <div class="shelf-shot" aria-hidden="true">
-              {visualSvgs.map((svg, i) => (
-                <div class="can" style={`--i:${i}`}>
-                  <span class="bars" set:html={svg} />
-                  <span class="hl" />
-                  {i === 2 && <span class="chk"><Icon name="check" size={14} /></span>}
-                </div>
-              ))}
-              <div class="pill">6 items in view · 1 selected</div>
-            </div>
+            <figure>
+              <figcaption class="fig-cap">Fig. 1 · Six codes in one frame</figcaption>
+              <div class="shelf brackets">
+                {visualSvgs.map((svg) => (
+                  <div class="can specimen" set:html={svg} />
+                ))}
+              </div>
+              <p class="fig-note">In batch mode each decoded code gets its own highlight and a row in the results list.</p>
+            </figure>
           )
         }
         {
           p.visual === "id" && (
-            <div class="id-shot">
-              <div class="card-back" aria-hidden="true">
-                <span class="warn">SAMPLE · NOT A REAL DOCUMENT</span>
-                <span class="pdf" set:html={visualSvgs[0]} />
-              </div>
-              <div class="parsed">
-                <strong>{license.fullName}</strong>
-                <span class="badges"><span class="badge ok">21+ verified</span><span class="badge ok">Not expired</span></span>
-                <dl>
-                  <dt>Born</dt><dd>{license.dateOfBirth} (age {license.age})</dd>
-                  <dt>Expires</dt><dd>{license.expiryDate}</dd>
-                  <dt>License</dt><dd>{license.documentNumber} · {license.state}</dd>
+            <figure>
+              <figcaption class="fig-cap">Fig. 1 · Sample barcode and what the parser returns</figcaption>
+              <div class="id-shot brackets">
+                <div class="card-back">
+                  <span class="warn">Sample · not a real document</span>
+                  <span class="pdf specimen" role="img" aria-label="Sample PDF417 barcode" set:html={visualSvgs[0]} />
+                </div>
+                <dl class="parsed">
+                  <div><dt>fullName</dt><dd>{license.fullName}</dd></div>
+                  <div><dt>dateOfBirth</dt><dd>{license.dateOfBirth}</dd></div>
+                  <div><dt>isUnder21</dt><dd>{String(license.isUnder21)}</dd></div>
+                  <div><dt>expiryDate</dt><dd>{license.expiryDate}</dd></div>
+                  <div><dt>isExpired</dt><dd>{String(license.isExpired)}</dd></div>
+                  <div><dt>documentNumber</dt><dd>{license.documentNumber}</dd></div>
+                  <div><dt>state</dt><dd>{license.state}</dd></div>
                 </dl>
               </div>
-            </div>
+              <p class="fig-note">Parsed at build time with <code>parseAAMVA</code>, using 1 June 2026 as today.</p>
+            </figure>
           )
         }
         {
           p.visual === "generator" && (
-            <div class="gen-shot">
-              <label>
-                <span>Type anything</span>
-                <input type="text" value="https://rockyljewell.github.io/QR-GEN/" data-gen-input spellcheck="false" />
-              </label>
-              <div class="gen-out" data-gen-out set:html={visualSvgs[0]} />
-              <div class="gen-syms" role="radiogroup" aria-label="Symbology">
-                {["qr", "data-matrix", "aztec", "pdf417"].map((s, i) => (
-                  <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-gen-sym={s}>
-                    {s}
-                  </button>
-                ))}
+            <figure>
+              <figcaption class="fig-cap">Fig. 1 · Type and it is drawn</figcaption>
+              <div class="gen-shot brackets">
+                <label class="field">
+                  <span>Data</span>
+                  <input type="text" value="https://rockyljewell.github.io/QR-GEN/" data-gen-input spellcheck="false" />
+                </label>
+                <div class="gen-out specimen" data-gen-out set:html={visualSvgs[0]} />
+                <div class="gen-syms tabs-row" role="radiogroup" aria-label="Symbology">
+                  {["qr", "data-matrix", "aztec", "pdf417"].map((s, i) => (
+                    <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-gen-sym={s}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            </figure>
           )
         }
       </div>
@@ -111,15 +119,12 @@ const license = parseAAMVA(AAMVA_SAMPLE, { now: new Date("2026-06-01") })!;
   </section>
 
   <section class="section">
-    <div class="container">
-      <h2 class="sr-only">Features</h2>
+    <div class="container sec">
+      <h2 class="sec-label">Features</h2>
       <div class="grid grid-3">
         {
           p.features.map((f) => (
             <div class="feature">
-              <span class="icon-tile">
-                <Icon name={f.icon} size={22} />
-              </span>
               <h3>{f.title}</h3>
               <p>{f.text}</p>
             </div>
@@ -129,56 +134,46 @@ const license = parseAAMVA(AAMVA_SAMPLE, { now: new Date("2026-06-01") })!;
     </div>
   </section>
 
-  <section class="section soft">
-    <div class="container code-grid">
+  <section class="section">
+    <div class="container sec">
+      <p class="sec-label">Code</p>
       <div>
-        <span class="eyebrow">For developers</span>
-        <h2>A few lines of code</h2>
-        <p class="muted-lead">Drop in the pre-built component or build your own UI on the same engine.</p>
+        <h2>A few lines.</h2>
+        <p class="lede">Drop in the pre-built element, or build your own interface on the same engine.</p>
+        <CodeTabs id={`code-${p.slug}`} tabs={p.code} />
         <h3 class="spec-title">{p.specTitle}</h3>
         <dl class="specs">
           {
             p.specs.map(([k, v]) => (
-              <>
+              <div>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
-              </>
+              </div>
             ))
           }
         </dl>
       </div>
-      <CodeTabs id={`code-${p.slug}`} tabs={p.code} />
     </div>
   </section>
 
   <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Use cases</span>
-        <h2>Where teams use {p.tag.toLowerCase()}</h2>
-      </div>
+    <div class="container sec">
+      <h2 class="sec-label">Typical uses</h2>
       <ul class="uses">
-        {
-          p.uses.map((u) => (
-            <li>
-              <Icon name="check" size={18} />
-              {u}
-            </li>
-          ))
-        }
+        {p.uses.map((u) => <li>{u}</li>)}
       </ul>
     </div>
   </section>
 
-  <section class="cta-band hero-bg dark">
-    <div class="container cta-inner">
+  <section class="section-sm">
+    <div class="container next-steps">
       <div>
-        <h2>Try {p.tag.toLowerCase()} now</h2>
-        <p>Open the demo on your phone, or let your coding agent add it to your app.</p>
+        <h2>Try it, then read how.</h2>
+        <p>The demo runs in this browser. The docs cover every option.</p>
       </div>
-      <div class="ctas">
+      <div class="actions-row">
         <a class="btn btn-primary" href={url(p.demo)}>Open the demo</a>
-        <a class="btn btn-outline" href={url("/agent-skills/")}>Agent Skills</a>
+        <a class="btn" href={url(p.docs)}>Read the docs</a>
       </div>
     </div>
   </section>
@@ -213,351 +208,186 @@ const license = parseAAMVA(AAMVA_SAMPLE, { now: new Date("2026-06-01") })!;
 </script>
 
 <style>
-  .p-hero {
-    padding: 88px 0 96px;
-    overflow: hidden;
+  h2.sec-label {
+    font-stretch: normal;
   }
   .p-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 56px;
-    align-items: center;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 40px 64px;
+    align-items: start;
   }
-  .p-hero h1 {
-    margin: 28px 0 20px;
-    font-size: clamp(36px, 4.8vw, 58px);
-    font-weight: 800;
-    line-height: 1.03;
-    letter-spacing: -0.03em;
-    color: #fff;
+  .p-head h1 {
+    max-width: 14ch;
   }
-  .lead {
-    font-size: 19px;
-    color: #e4eaf2 !important;
+  .p-head .lede {
+    margin-bottom: 24px;
   }
-  .ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 30px;
+  figure {
+    margin: 0;
   }
-  .device {
-    border-radius: 28px;
-    padding: 10px;
-    background: linear-gradient(145deg, #262c36, #0b0e13);
-    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
+  .fig-cap,
+  .fig-note {
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .fig-cap {
+    padding-bottom: 10px;
+  }
+  .fig-note {
+    margin: 10px 0 0;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--muted);
+  }
+  .device,
+  .shelf,
+  .id-shot,
+  .gen-shot {
+    --b: 22px;
+    padding: 14px;
   }
   .device qrgen-scanner {
     height: 440px;
-    --qrgen-radius: 20px;
   }
-  .shelf-shot {
-    position: relative;
+  .shelf {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    padding: 28px;
-    border-radius: 24px;
-    background: linear-gradient(180deg, #3a3f48, #1c1f25);
-    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
+    gap: 14px;
   }
   .can {
-    position: relative;
-    padding: 18px 14px;
-    border-radius: 14px;
-    background: #f6f5ef;
-  }
-  .can .bars {
-    display: block;
-    height: 70px;
-  }
-  .can .bars :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-  .can .hl {
-    position: absolute;
-    inset: 8px 6px;
-    border-radius: 10px;
-    border: 3px solid var(--teal-500);
-    background: rgba(92, 201, 214, 0.2);
-    animation: pop 5s calc(var(--i) * 0.25s) infinite;
-  }
-  .can .chk {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--teal-500);
-    color: var(--teal-ink);
-  }
-  @keyframes pop {
-    0% {
-      opacity: 0;
-      transform: scale(1.1);
-    }
-    8%,
-    88% {
-      opacity: 1;
-      transform: none;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-  .shelf-shot .pill {
-    grid-column: 1 / -1;
-    justify-self: center;
-    padding: 10px 18px;
-    border-radius: 999px;
-    background: var(--teal-500);
-    color: var(--teal-ink);
-    font-weight: 700;
-    font-size: 14px;
+    aspect-ratio: 4 / 3;
+    padding: 10px;
+    border: 1px solid var(--ink);
   }
   .id-shot {
-    position: relative;
     display: grid;
-    gap: 18px;
+    gap: 16px;
   }
   .card-back {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 26px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #f4f1e8, #e8e3d3);
-    color: #3b3526;
-    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
-    transform: rotate(-2deg);
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--ink);
   }
   .card-back .warn {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    color: #8a5300;
+    font: 500 0.7rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .card-back .pdf {
     display: block;
+    aspect-ratio: 3 / 1;
   }
-  .card-back .pdf :global(svg) {
-    width: 100%;
-    height: auto;
-  }
-  .parsed {
-    justify-self: end;
-    width: min(360px, 100%);
-    margin-top: -40px;
-    padding: 18px 20px;
-    border-radius: 16px;
-    background: #fff;
-    color: var(--ink);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-    position: relative;
-  }
-  .parsed strong {
-    font-size: 18px;
-  }
-  .parsed .badges {
-    display: flex;
-    gap: 6px;
-    margin: 8px 0 10px;
-  }
-  .parsed .ok {
-    background: #e7f7ee;
-    color: #146c3c;
-    border-color: #c4ebd4;
-  }
-  .parsed dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 4px 12px;
+  .parsed,
+  .specs {
     margin: 0;
-    font-size: 14px;
+  }
+  .parsed > div,
+  .specs > div {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 14px;
+    padding: 7px 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .parsed dt,
+  .parsed dd {
+    margin: 0;
+    font: 400 0.82rem/1.5 var(--font-mono);
   }
   .parsed dt {
     color: var(--muted);
   }
-  .parsed dd {
-    margin: 0;
-  }
   .gen-shot {
     display: grid;
-    gap: 16px;
-    padding: 24px;
-    border-radius: 22px;
-    background: #fff;
-    color: var(--ink);
-    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
-  }
-  .gen-shot label {
-    display: grid;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--muted);
+    gap: 14px;
   }
   .gen-shot input {
-    font: inherit;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid #cfd7e2;
-    color: var(--ink);
+    width: 100%;
+    font: 400 0.86rem var(--font-mono);
   }
   .gen-out {
     display: grid;
     place-items: center;
-    height: 300px;
-    border-radius: 14px;
-    background: var(--bg-softer);
+    height: 260px;
+    padding: 16px;
+    border: 1px solid var(--ink);
   }
   .gen-out :global(svg) {
-    max-width: 90%;
-    max-height: 270px;
     width: auto;
+    max-width: 100%;
     height: 100%;
   }
-  .gen-syms {
+  .section h2:not(.sec-label) {
+    margin-bottom: 0.5em;
+  }
+  .section .lede {
+    margin-bottom: 28px;
+  }
+  .spec-title {
+    margin: 40px 0 10px;
+  }
+  .specs > div {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    padding: 11px 0;
+  }
+  .specs > div:last-child {
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .specs dt {
+    font: 500 0.72rem/1.9 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .specs dd {
+    margin: 0;
+    max-width: 64ch;
+  }
+  .uses {
+    columns: 2;
+    column-gap: 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .uses li {
+    padding: 10px 0;
+    border-top: 1px solid var(--rule-soft);
+    break-inside: avoid;
+  }
+  .next-steps {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 24px;
+    align-items: flex-end;
+    justify-content: space-between;
   }
-  .gen-syms button {
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: #fff;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    cursor: pointer;
+  .next-steps h2 {
+    margin-bottom: 0.3em;
   }
-  .gen-syms button[aria-checked="true"] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #fff;
+  .next-steps p {
+    margin: 0;
   }
   @media (max-width: 1000px) {
     .p-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
-  .feature {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .feature h3 {
-    font-size: 20px;
-    margin: 6px 0 0;
-  }
-  .feature p {
-    margin: 0;
-    color: var(--muted);
-  }
-  .feature .icon-tile {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #e7f8fa, #eef0ff);
-    color: #1f7f8c;
-  }
-  .code-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 48px;
-    align-items: start;
-  }
-  .code-grid h2 {
-    font-size: clamp(28px, 3.6vw, 40px);
-  }
-  .muted-lead {
-    font-size: 18px;
-    color: var(--muted);
-  }
-  .spec-title {
-    font-size: 17px;
-    margin-top: 28px;
-  }
-  .specs {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 10px 18px;
-    margin: 0;
-    font-size: 15px;
-  }
-  .specs dt {
-    font-weight: 650;
-  }
-  .specs dd {
-    margin: 0;
-    color: var(--muted);
-  }
-  @media (max-width: 1000px) {
-    .code-grid {
-      grid-template-columns: minmax(0, 1fr);
+    .visual {
+      max-width: 560px;
     }
   }
-  @media (max-width: 520px) {
-    .specs {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px 0;
-    }
-    .specs dd {
-      margin-bottom: 8px;
-    }
-  }
-  .uses {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .uses li {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    padding: 16px 18px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    font-weight: 600;
-  }
-  .uses :global(svg) {
-    color: var(--teal-600);
-    flex: none;
-  }
-  @media (max-width: 900px) {
+  @media (max-width: 560px) {
     .uses {
-      grid-template-columns: minmax(0, 1fr);
+      columns: 1;
     }
-  }
-  .cta-band {
-    padding: 80px 0;
-  }
-  .cta-inner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 28px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .cta-inner h2 {
-    font-size: clamp(30px, 4vw, 46px);
-    color: #fff;
-  }
-  .cta-inner p {
-    margin: 0;
-    font-size: 18px;
+    .specs > div,
+    .parsed > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
   }
 </style>

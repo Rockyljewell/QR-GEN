@@ -212,7 +212,7 @@ async function design(page) {
   return page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
     return {
-      tokens: Object.fromEntries(["--ink", "--muted", "--line", "--white", "--teal-500", "--radius", "--radius-lg", "--font-sans", "--font-display"].map((name) => [name, root.getPropertyValue(name).trim()])),
+      tokens: Object.fromEntries(["--paper", "--ink", "--accent", "--muted", "--rule-soft", "--tint", "--font-sans", "--font-display", "--font-mono"].map((name) => [name, root.getPropertyValue(name).trim()])),
       bodyFont: getComputedStyle(document.body).fontFamily,
       headingFont: getComputedStyle(document.querySelector("h1")).fontFamily,
       note: "Computed CSS font stacks; external font downloads are blocked by this offline browser check.",
