@@ -176,6 +176,8 @@ A visible "Powered by QRGen" link is optional, but appreciated. Copy-paste snipp
 the [credit page](https://rockyljewell.github.io/QR-GEN/docs/credit/). To cite QRGen in a paper or
 article, use GitHub's "Cite this repository" button (from [CITATION.cff](CITATION.cff)).
 
+Special thanks to [Kamil Krzywanski (@kamilkrzywanski)](https://github.com/kamilkrzywanski), contributor to the EAN-13 decoder investigation and comparison evidence for [issue #32](https://github.com/Rockyljewell/QR-GEN/issues/32#issuecomment-8038840223).
+
 Forks are welcome under a different name: see [TRADEMARKS.md](TRADEMARKS.md).
 
 ## License and disclaimer
