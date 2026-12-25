@@ -244,3 +244,31 @@ export async function scanImage(input: ImageInput, options: ScanImageOptions = {
   const requested = ids.length === ALL_SYMBOLOGIES.length ? undefined : new Set(ids);
   return toBarcodes(raws, { frameSize: size, requested });
 }
+
+/**
+ * Experimental fail-closed check for one EAN-13 label in an encoded photo.
+ * The application supplies a second reader; no alternate engine is bundled or
+ * loaded by QRGen. Two primary acquisition budgets must each return one
+ * identical value, and the alternate reader must return that value alone.
+ *
+ * A miss, disagreement or multiple hits returns null, not a guessed value.
+ * Agreement is not proof of correctness. Intended only for a single-label
+ * image, never a camera stream or multi-label capture. Reader errors propagate.
+ * The alternate receives a private byte copy of the same encoded image.
+ */
+export type Ean13ImageVerifier = (encoded: Uint8Array) => Promise<readonly string[]>;
+
+export async function scanVerifiedEan13Image(
+  encoded: Uint8Array,
+  verify: Ean13ImageVerifier,
+): Promise<Barcode | null> {
+  const snapshot = new Uint8Array(encoded);
+  const options = { symbologies: ["ean13"], tryHarder: true, tryInvert: false };
+  const first = await scanImage(snapshot, { ...options, maxResults: 1 });
+  if (first.length !== 1) return null;
+  const all = await scanImage(snapshot, { ...options, maxResults: 255 });
+  if (all.length !== 1 || all[0]!.data !== first[0]!.data) return null;
+  const alternate = await verify(new Uint8Array(snapshot));
+  return alternate.length === 1 && alternate[0] === first[0]!.data ? first[0]! : null;
+}
+

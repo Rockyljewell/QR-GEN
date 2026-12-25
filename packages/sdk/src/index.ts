@@ -14,7 +14,7 @@ import { generate, generateDataURL, generateSVG } from "./generator.js";
 import { checkSymbologies, getRuntimeCapabilities } from "./capabilities.js";
 import { planQRCode } from "./planner.js";
 import { buildUrlPayload, buildWifiPayload } from "./payloads.js";
-import { scanImage } from "./image.js";
+import { scanImage, scanVerifiedEan13Image } from "./image.js";
 import { parseAAMVA, parseContent, parseGS1 } from "./parsers/index.js";
 import { BarcodeScanner, type BarcodeScannerOptions } from "./scanner.js";
 import { ALL_SYMBOLOGIES, resolveSymbologies, SYMBOLOGIES, WRITABLE_SYMBOLOGIES } from "./symbologies.js";
@@ -39,7 +39,7 @@ export {
   type SymbologyInput,
   type SymbologyInfo,
 } from "./symbologies.js";
-export { scanImage, type ScanImageOptions, type ImageInput } from "./image.js";
+export { scanImage, scanVerifiedEan13Image, type Ean13ImageVerifier, type ScanImageOptions, type ImageInput } from "./image.js";
 export { generate, generateSVG, generateDataURL, styleSvg, type GenerateOptions, type GeneratedBarcode } from "./generator.js";
 export * from "./planner.js";
 export * from "./payloads.js";
@@ -60,6 +60,7 @@ export const QRGen = {
   engineVersion: ENGINE_VERSION,
   configure,
   scanImage,
+  scanVerifiedEan13Image,
   generate,
   generateSVG,
   generateDataURL,
